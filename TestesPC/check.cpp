@@ -5,6 +5,12 @@ int main(){
   for(timer=0;timer<65000;timer+=40)appTick();
   assert(page==FACE);
   assert(tab==PET_TAB);
+  // Exercise both states regardless of the time zone and wall clock of the runner.
+  hour=23;
+  displayText.clear();dashboard(timer,DRY,false,"");
+  assert(displayText.find("Modo noturno")!=std::string::npos);
+  assert(displayText.find("MEU PET")==std::string::npos);
+  hour=12;
   const char *titles[]={"MEU PET","MODO FOCO","META DIARIA","MENU"};
   for(int i=0;i<4;i++){
     displayText.clear();
