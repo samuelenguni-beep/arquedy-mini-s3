@@ -1,0 +1,51 @@
+name: Arquedy Mini ESP32-S3
+on:
+  push:
+    branches: [main]
+    paths: ['ArquedyMini/**', 'TestesPC/**', 'api/**', '.github/workflows/mini-s3.yml']
+    # A documentação pode mudar sem recompilar o firmware.
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 TestesPC/testar.py
+      - run: python3 -m unittest discover -s api
+      - name: Verificar os módulos de lógica e desenho
+        run: |
+          mkdir -p build
+          for test in core life assistant arcade faces; do
+            g++ -std=c++17 "ArquedyMini/tests/$test.cpp" -o "build/$test"
+            (cd build && "./$test")
+          done
+  firmware:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Instalar dependencias
+        run: |
+          url=https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index --additional-urls "$url"
+          arduino-cli core install esp32:esp32@3.3.10 --additional-urls "$url"
+          arduino-cli lib install "NimBLE-Arduino@2.6.0" "Adafruit GFX Library" "Adafruit ILI9341"
+      - name: Compilar para ESP32-S3
+        run: arduino-cli compile --fqbn esp32:esp32:esp32s3:PartitionScheme=huge_app,USBMode=hwcdc --output-dir build ArquedyMini
+      - name: Verificar também o modo VPS com dados fictícios
+        run: |
+          printf '%s\n' '#define ARQ_SSID "teste"' '#define ARQ_PASSWORD ""' '#define ARQ_API_URL "https://example.invalid/v1/resumo"' '#define ARQ_API_TOKEN "teste"' > ArquedyMini/Private.h
+          arduino-cli compile --clean --fqbn esp32:esp32:esp32s3:PartitionScheme=huge_app,USBMode=hwcdc --output-dir build-vps ArquedyMini
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ArquedyMini-S3
+          path: build/*.bin

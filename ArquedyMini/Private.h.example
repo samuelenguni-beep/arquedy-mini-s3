@@ -1,0 +1,11 @@
+#pragma once
+// Copie para Private.h e edite a cópia. Não versione os dados reais.
+#define ARQ_SSID ""
+#define ARQ_PASSWORD ""
+#define ARQ_CITY "Sao Paulo"
+#define ARQ_COORDS "latitude=-23.55&longitude=-46.63"
+
+// Opcional. Descomente as duas linhas apenas no seu Private.h local.
+// Use a mesma chave da VPS, sem o prefixo Bearer.
+// #define ARQ_API_URL "https://api.exemplo.com/v1/resumo"
+// #define ARQ_API_TOKEN "substitua-pela-chave-local"
