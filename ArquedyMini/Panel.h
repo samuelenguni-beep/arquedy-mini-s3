@@ -55,7 +55,7 @@ weekdays.forEach((d,i)=>$('week').insertAdjacentHTML('beforeend','<label>'+d+'<i
 let revision;
 function renderTasks(s){
  revision=s.revision;
- $('taskStatus').textContent=s.tasks.length+'/12 tarefas. '+(s.clockOK?'':'Ajuste o relógio abaixo antes de agendar.');
+ $('taskStatus').textContent=s.agendaError?'Falha na memória da agenda. Verifique a placa.':s.tasks.length+'/12 tarefas. '+(s.clockOK?'':'Ajuste o relógio abaixo antes de agendar.');
  $('taskList').replaceChildren();
  $('finished').replaceChildren();
  s.finished.forEach(([at,name])=>{

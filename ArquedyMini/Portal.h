@@ -51,6 +51,7 @@ void statusJson(){
   auto num=[&](String k,uint32_t v){add(k,String(v));};
   num("revision",agenda.revision);
   num("clockOK",time(nullptr)>1700000000);
+  num("agendaError",agendaError || !nv);
   out+="\"tasks\":[";
   for(int i=0;i<agenda.count;i++){
     const auto &item=agenda.items[i];

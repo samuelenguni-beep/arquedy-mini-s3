@@ -21,6 +21,12 @@ tm* localtime_r(time_t *t,tm *a){localtime_s(a,t);return a;}
 #include <string>
 int pixelsWritten=0;
 struct Preferences {
+ bool getBool(const char*,bool v){return v;}
+ unsigned getUInt(const char*,unsigned v){return v;}
+ unsigned char getUChar(const char*,unsigned char v){return v;}
+ int putBool(const char*,bool){return 1;}
+ int putUInt(const char*,unsigned){return 4;}
+ int putUChar(const char*,unsigned char){return 1;}
  std::map<std::string,std::vector<char>> store;
  std::string fail;
  bool begin(const char*,bool){return true;}

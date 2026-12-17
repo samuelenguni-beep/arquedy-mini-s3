@@ -1,5 +1,7 @@
 # API do Arquedy Mini
 
+[Agenda remota do S3 — configuração e sincronização](AGENDA.md)
+
 A VPS consulta Open-Meteo, ESPN e g1 em segundo plano. O ESP32-S3 recebe até 14 cartões em uma única consulta HTTPS. O relógio continua usando o NTP do firmware. O campo `ts` serve para diagnóstico.
 
 Se a API já atende outro Arquedy Mini, use a mesma URL e o token local no S3. Uma segunda instalação na VPS é desnecessária.

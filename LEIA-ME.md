@@ -4,7 +4,7 @@
 
 ## Painel no celular
 
-Toque em **MENU**, deslize a lista e toque em **Painel**. Aguarde a conexão. No Safari, na mesma rede local, digite http:// seguido do IP exibido. Digite no painel o código de 10 dígitos do pet. Ele muda ao reiniciar. Use somente em Wi-Fi particular de confiança, pois o servidor usa HTTP local. Não encaminhe portas para a internet.
+Toque em **MENU**, abra a página Essenciais e toque em **Painel**. Aguarde a conexão. No Safari, na mesma rede local, digite http:// seguido do IP exibido. Digite no painel o código de 10 dígitos do pet. Ele muda ao reiniciar. Use somente em Wi-Fi particular de confiança, pois o servidor usa HTTP local. Não encaminhe portas para a internet.
 
 Se não conectar, em Painel pressione B quando aparecer **Criar rede**. Conecte o telefone à rede Arquedy-Config usando o código WiFi mostrado no display. O outro código é para entrar no painel. Use o IP mostrado, abra Sistema e informe uma nova rede de 2,4 GHz. O ponto de acesso dura dez minutos. Se já estiver conectado, B desliga o Wi-Fi e outro toque o religa. Os dois códigos não fazem parte do backup.
 

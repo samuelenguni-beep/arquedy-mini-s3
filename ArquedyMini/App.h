@@ -230,7 +230,9 @@ void action(Event e,Tick n){
       cursor=0;duration=0;assist.edit=0;assist.index=0;
       if(page!=MENU)selected=page;
     }else if(e==B){
+#if !ARQ_TOUCH
       extra.observe(hour);moreDirty=true;
+#endif
       auto phase=life.mood(pet,hour,focus.running,false);
       bool earned=!touch.rewarded || n-touch.rewardAt>=60000;
       Mood m=touch.pet(pet,n,life.dailyXP<10);

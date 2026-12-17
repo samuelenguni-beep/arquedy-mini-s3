@@ -2,7 +2,7 @@
 
 [Início](README.md) · [Instalação e gestos](TOUCH-S3.md) · [Rede, dados e retomada](LEIA-ME.md)
 
-Na faixa lateral, **A** é o primeiro controle e **B** é o segundo. Os nomes mudam conforme a tela. No menu, toque diretamente na linha desejada. Em jogos e telas internas, as metades esquerda e direita do quadro também executam A e B. A tela inicial tem gestos próprios.
+Na faixa lateral, **A** é o primeiro controle e **B** é o segundo. Os nomes mudam conforme a tela. No menu em tela cheia, deslize para trocar de página e toque no ícone desejado. No rosto, puxe do topo para abrir a central. Em jogos e telas internas, as metades esquerda e direita do quadro também executam A e B. A tela inicial tem gestos próprios.
 
 Solte o dedo para confirmar. Um toque curto dura menos de 0,9 s. Para o comando de 1 s, solte entre 0,9 s e 3 s. Para o de 3 s, segure pelo menos 3 s. Um deslocamento grande cancela o toque ou executa um gesto de navegação. Use um dedo de cada vez.
 
@@ -13,6 +13,12 @@ Solte o dedo para confirmar. Um toque curto dura menos de 0,9 s. Para o comando 
 | Alerta de água, alarme ou temporizador | Adiar por cinco minutos com A ou dispensar com B |
 | Confirmar pareamento | A recusa e B aceita. Confira os códigos antes de aceitar |
 | Zerar o cronômetro | Pause com B e segure B por 3 s. As voltas também são apagadas |
+
+## Agenda e ajustes rápidos
+
+- **Menu → Tela** ajusta o brilho, o som do alto-falante, o prazo de espera, o tema e o modo automático. A tela Volume continua controlando o telefone.
+- **Menu → Tarefas** percorre a fila com A e testa o som com B. No alerta, A adia e B conclui. Deslize do topo do rosto e toque em Feitas para rever as conclusões.
+- Consulte [Agenda e energia](TOUCH-S3.md#agenda-de-tarefas) para cadastrar repetições e horários.
 
 ## Guia por tela
 

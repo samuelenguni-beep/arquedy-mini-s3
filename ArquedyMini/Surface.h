@@ -47,6 +47,8 @@ void flashInfo(const char *line,Tick n){
 }
 void dayNotices(Tick n,time_t t,const struct tm &local){
   if(taskDue || assist.pending || phone::pin>=0 || clearing || previewing)return;
+  static Tick failedAt=0;
+  if(failedAt && n-failedAt<60000)return;
   int i=agenda.early(t);
   if(i>=0){
     Agenda next=agenda;
@@ -56,7 +58,7 @@ void dayNotices(Tick n,time_t t,const struct tm &local){
       char line[48];snprintf(line,sizeof line,"Em %ld min: %.30s",long((item.due-t+59)/60),item.title);
       flashInfo(line,n);
       if(item.tune!=2)sound::play(item.tune?sound::DROPS:sound::BLOOM);
-    }
+    }else failedAt=n;
     return;
   }
   uint32_t today=Agenda::date(t);
@@ -64,7 +66,10 @@ void dayNotices(Tick n,time_t t,const struct tm &local){
     lastSummary=today;
     if(nv)memory.putUInt("dayBrief",today);
     char line[48];
-    if(agenda.today(t))snprintf(line,sizeof line,"Hoje: %d | %.28s",agenda.today(t),agenda.items[0].title);
+    if(agenda.today(t)){
+      uint32_t minutes=(agenda.items[0].due-10800)%86400/60;
+      snprintf(line,sizeof line,"Hoje: %d | %02u:%02u %.24s",agenda.today(t),unsigned(minutes/60),unsigned(minutes%60),agenda.items[0].title);
+    }
     else strcpy(line,"Bom dia! Agenda livre");
     flashInfo(line,n);
   }
@@ -82,9 +87,14 @@ void surfaceTick(Tick n){
       baseline=batteryMv;baselineAt=n;
     }
   }
+  static bool greeted=false;
+  if(!greeted && hour>=0){
+    if(n<20000 && !taskDue && !assist.pending && !previewing)sound::play(sound::START);
+    greeted=true;
+  }
   static bool sleepy=false;
   bool idle=finger.automatic && n-finger.last>=30000 && page==FACE;
-  if(idle && !sleepy && !focus.running && !taskDue && !assist.pending)sound::play(sound::RESTING);
+  if(idle && finger.light && !sleepy && !focus.running && !taskDue && !assist.pending)sound::play(sound::RESTING);
   sleepy=idle;
   if(missed && !finger.down){
     missed=false;
@@ -196,6 +206,17 @@ void symbol(Screen k,int x,int y,uint16_t c){
   }else if(k==DISPLAY_PREFS || k==LOCAL_WEATHER || k==COLORS){
     lcd.fillCircle(x,y,5,c);
     for(int j=0;j<8;j++){float a=j*0.7854f;lcd.drawLine(x+8*cosf(a),y+8*sinf(a),x+12*cosf(a),y+12*sinf(a),c);}
+  }else if(k==PORTAL || k==PAIR || k==DIAG){
+    for(int j=0;j<4;j++)lcd.fillRoundRect(x-10+6*j,y+5-j*5,4,6+j*5,1,c);
+  }else if(k==GYM || k==LAPS){
+    lcd.fillRect(x-10,y-1,20,3,c);
+    for(int d=-1;d<=1;d+=2)lcd.fillRoundRect(x+7*d-2,y-8,5,17,2,c);
+  }else if(k==FOOTBALL || k==STATUS || k==TROPHIES){
+    lcd.drawCircle(x,y-3,8,c);lcd.fillRect(x-1,y+5,3,5,c);lcd.fillRect(x-7,y+9,15,2,c);
+  }else if(k==WATER){
+    lcd.fillTriangle(x,y-12,x-7,y+2,x+7,y+2,c);lcd.fillCircle(x,y+3,7,c);
+  }else if(k==OPTIONS || k==SIZE_PICK || k==HEADLINES){
+    for(int j=-1;j<=1;j++){lcd.drawFastHLine(x-10,y+j*7,21,c);lcd.fillCircle(x+j*5,y+j*7,3,c);}
   }else if(k==VOL || k==PLAYER){
     lcd.fillTriangle(x-9,y,x+3,y-9,x+3,y+9,c);lcd.drawFastVLine(x+7,y-5,11,c);
   }else{
@@ -213,16 +234,17 @@ bool surfaceDraw(Tick n){
     return false;
   }
   bool fresh=lastMode!=mode || lastGrid!=grid || theme!=lastTheme;
-  if(!fresh && !visualDirty && rev==agenda.revision && linked==phone::secure && connected==wifi &&
+  // Reveal each row on consecutive frames, without blocking input or TLS.
+  static int rows=3;
+  if(mode==1 && fresh)rows=0;
+  bool reveal=mode==1 && rows<3;
+  if(!reveal && !fresh && !visualDirty && rev==agenda.revision && linked==phone::secure && connected==wifi &&
      n-visualAt<(mode==4?1000u:30000u))return true;
   rev=agenda.revision;linked=phone::secure;connected=wifi;
   visualAt=n;lastMode=mode;lastGrid=grid;lastTheme=theme;visualDirty=false;
   uint16_t bg=backgrounds[theme],accent=highlights[theme],card=panels[theme];
   lcd.setTextWrap(false);rgb(0);
-  if(fresh){
-    // Short wipe, bounded to one screen transfer without animation delays.
-    for(int x=0;x<320;x+=32)lcd.fillRect(x,0,32,240,bg);
-  }
+  if(fresh)lcd.fillScreen(bg);
   char b[55];
   if(mode==4){
     static int old=-2;
@@ -239,7 +261,8 @@ bool surfaceDraw(Tick n){
   nativeText(221,14,phone::secure?"BT":"--",linked?accent:muted);
   nativeText(279,10,"X",white,2);
   if(mode==1){
-    for(int i=0;i<6;i++){
+    int first=reveal?2*rows++:0;
+    for(int i=first;i<(reveal?first+2:6);i++){
       int j=grid*6+i,x=5+160*(i%2),y=39+53*(i/2);
       if(j>=int(sizeof shortcuts/sizeof *shortcuts))break;
       Screen k=shortcuts[j];
