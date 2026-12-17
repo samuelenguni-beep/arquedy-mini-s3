@@ -85,7 +85,7 @@ async function refresh(fill){
  $('title').textContent=s.name;$('level').textContent='Nível '+(1+Math.floor(s.xp/100))+' • '+s.xp+' XP';
  $('summary').textContent=s.stats;$('diag').textContent=s.diag;$('records').textContent=s.records;
  table('days',s.days.map(([d,...x])=>[fmt(d),...x]));table('workouts',s.log.map(([d,t,n])=>[fmt(d),Math.floor(t/60)+' min '+t%60+' s',n+' séries']));
- $('otaInfo').textContent=s.ota?'No pet, segure B por 3 s em Painel. Envie apenas o .ino.bin da mesma placa em até 60 s.':'Sem segunda partição de aplicativo. Atualize pelo USB.';$('flash').disabled=!s.ota;
+ $('otaInfo').textContent=s.ota?'No pet, em Painel WiFi, segure o segundo controle por 3 s. Envie apenas o .ino.bin da mesma placa em até 60 s.':'Sem segunda partição de aplicativo. Atualize pelo USB.';$('flash').disabled=!s.ota;
  if(fill)for(let c of document.querySelectorAll('[name]'))if(c.name in s){if(c.tagName==='SELECT')c.selectedIndex=s[c.name];else c.value=s[c.name]}
 }
 $('enter').onclick=()=>{key=$('key').value;refresh(true)};$('refresh').onclick=()=>refresh(true);

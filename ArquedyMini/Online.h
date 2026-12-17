@@ -380,8 +380,8 @@ void drawFeed(Tick n){
   snprintf(line,sizeof line,"%s%lum",slot.failed?"Falhou / ha ":"Ha ",(unsigned long)((n-slot.at)/60000));
   const char *status=(!onlineMode && !netNap)?"WiFi desligado":!wifi&&!netNap?"Sem WiFi":
     !synced?"Aguardando hora":current==id?"Atualizando...":manual==id?"Na fila":
-    slot.valid?line:slot.failed?"Falha / B repetir":netNap?"WiFi em repouso":"Aguardando";
-  textLine(status,96,slot.failed?gold:muted);textLine("A Prox   B Atualiza",112);
+    slot.valid?line:slot.failed?"Falha. Tente de novo":netNap?"WiFi em repouso":"Aguardando";
+  textLine(status,96,slot.failed?gold:muted);textLine("Toque em Atualizar",112);
 }
 }
 #endif

@@ -3,32 +3,109 @@
 int sceneId(){
   return phone::pin>=0?1000+int(phone::pin):clearing?200:assist.pending?300+assist.first():taskDue?400+int(agenda.revision%500):int(page);
 }
-void controls(bool invalidate=false){
-  int scene=sceneId();
-  if(scene==FACE)scene=100+tab;
-  int active=finger.down && !finger.ignore && finger.x>=240?finger.y/60:-1;
-  static int oldScene=-1,oldActive=-1;
-  if(invalidate)oldScene=-1;
-  if(scene==oldScene && active==oldActive)return;
-  const char *a="A",*b="B";
-  if(phone::pin>=0 || clearing){a="Nao";b="Sim";}
-  else if(assist.pending){a="Adiar";b="Sair";}
-  else if(taskDue){a="Adiar";b="Feito";}
-  else if(page==DISPLAY_PREFS){a="Prox";b="Mudar";}
-  else if(page==TASK_LIST){a="Prox";b="Som";}
-  else if(page==FACE){a="Abas";b=tab==PET_TAB?"Afeto":"Abrir";}
-  else if(page==MENU){a="Prox";b="Abrir";}
-  else if(page==COLORS){a="Mudar";b="Salvar";}
-  const char *labels[]={a,b,"Inicio","Cores"};
-  lcd.setTextWrap(false);lcd.setTextSize(2);
-  for(int i=0;i<4;i++){
-    if(scene==oldScene && i!=active && i!=oldActive)continue;
-    uint16_t bg=i==active?0x07ff:i<2?0x1149:0x10c4;
-    lcd.fillRoundRect(242,60*i+2,76,56,9,bg);
-    lcd.setTextColor(i==active?0:0xffff);
-    lcd.setCursor(280-6*strlen(labels[i]),22+i*60);lcd.print(labels[i]);
+// Labels follow the same priority as action(). Only immutable strings are cached.
+struct TouchActions {
+  const char *first,*second;
+  const char *hold="";
+};
+const char *timerAction(const Watch &w){
+  return w.running?"Pausar":w.total?"Retomar":"Iniciar";
+}
+TouchActions touchActions(){
+  if(phone::pin>=0)return phone::compare()?TouchActions{"Recusar","Aceitar"}:TouchActions{"",""};
+  if(clearing)return {"Cancelar","Apagar"};
+  if(assist.pending)return {"Adiar","Fechar"};
+  if(taskDue)return {"Adiar","Feito"};
+  switch(page){
+    case FACE:return {"Abas",tab==PET_TAB?"Afeto":tab==FOCUS_TAB?"Foco":tab==STATUS_TAB?"Status":"Menu"};
+    case MENU:return {"Proximo","Abrir"};
+    case CHRONO:return {watch.running?"Volta":"Menu",timerAction(watch),watch.running?"":"3s Zerar"};
+    case POMODORO:
+      if(pauseClock.running)return {"Menu","Pular","3s Encerrar"};
+      return {"Menu",timerAction(focus),focus.running?"":"3s Zerar"};
+    case COUNTDOWN:{
+      auto &w=assist.timer;
+      bool setup=!w.running && !w.total;
+      return {setup?"+1 min":"",timerAction(w),setup?"1s +10 min":w.running?"":"3s Zerar"};
+    }
+    case GYM:return {"+Serie",rest.running?"Pausar":rest.total?"Retomar":"Descanso",training.running?"1s Salvar":""};
+    case WATER:return {"Menu","+250ml",cfg.cups?"1s Desfazer":""};
+    case ALARM:
+      if(assist.edit==1)return {"+1 h","Minutos"};
+      if(assist.edit==2)return {"+1 min","Salvar","1s +10 min"};
+      return {"Proximo","Editar",cfg.active&(1<<assist.alarmSlot)?"1s Desligar":"1s Ligar"};
+    case LAPS:return {assist.lapCount>1?"Proxima":"","Menu"};
+    case OPTIONS:return {"Proximo","Mudar","1s Salvar"};
+    case STATUS:return {cursor==0?"Pet":cursor==1?"Perfil":"Meta","Menu"};
+    case JOURNAL:return {life.count>1?"Proximo":"","Menu"};
+    case TROPHIES:case SHOW:return {"Proxima","Menu"};
+    case STORE:return {"Proximo",life.owned&(1<<cursor)?"Equipar":"Comprar"};
+    case STYLES:return {"Proximo",extra.unlocked&(1<<cursor)?"Equipar":"Comprar"};
+    case COLORS:case SIZE_PICK:return {"Mudar","Salvar"};
+    case TASK_LIST:return {agenda.count>1?"Proxima":"",agenda.count?"Som":""};
+    case DISPLAY_PREFS:return {"Proximo","Mudar"};
+    case ENERGY:return {"Hibernar",extra.portable?"Mesa":"Portatil","1s Auto"};
+    case HIBERNATE:return {"Tempo","Desligar","3s Hibernar"};
+    case POWER_OFF:return {"Cancelar","Segure","3s Desligar"};
+    case VOL:return {"Menos","Mais"};
+    case PLAYER:return {"Proxima",phone::hid?"Play/Pausa":phone::snapshot().playing?"Pausar":"Tocar","1s Anterior"};
+    case PAIR:
+#if ARQ_BLE
+      if(!phone::enabled)return {"HID","iPhone","1s Avisos"};
+      return {"Menu","Musica",phone::linked()?"3s Apagar":"1s Perfis"};
+#else
+      return {"Menu","Menu"};
+#endif
+    case PORTAL:
+#if ARQ_WEB
+      return {"Menu",fetchBusy?"Aguarde":!onlineMode?"Ligar WiFi":!wifi&&!ap?"Criar rede":"Parar WiFi"};
+#else
+      return {"",""};
+#endif
+    case LOCAL_WEATHER:case HEADLINES:return {"Proxima","Atualizar"};
+    case FOOTBALL:return {"Proximo","Atualizar"};
+    case GAMES:{
+      if(game.phase==Arcade::PICK)return {"Proximo","Jogar"};
+      if(game.phase==Arcade::RESULT)return {"Jogos","Repetir"};
+      switch(game.id){
+        case 0:return {"","Tocar"};
+        case 3:return {"Mudar","Jogar"};
+        case 4:return {"","Pescar"};
+        case 7:return {"Certo","Errado"};
+        default:return {"Esquerda","Direita"};
+      }
+    }
+    case CLOCK:case QUESTS:case DAILY:case DIAG:return {"Menu",""};
+    default:return {"",""};
   }
-  oldScene=scene;oldActive=active;
+}
+void controls(bool invalidate=false){
+  auto actions=touchActions();
+  bool modal=phone::pin>=0 || clearing || assist.pending || taskDue;
+  const char *labels[]={actions.first,actions.second,modal?"":"Inicio",modal?"":"Cores"};
+  int active=finger.down && !finger.ignore && finger.x>=240?finger.y/60:-1;
+  static const char *previousLabels[4]={},*lastHint="";
+  static int oldActive=-1;
+  lcd.setTextWrap(false);
+  for(int i=0;i<4;i++){
+    const char *label=labels[i],*hint=i==1?actions.hold:"";
+    if(!invalidate && previousLabels[i]==label && (i!=1 || lastHint==hint) &&
+       (i==active)==(i==oldActive))continue;
+    previousLabels[i]=label;
+    int y=60*i;
+    if(!*label){lcd.fillRect(242,y+2,76,56,0);continue;}
+    bool pressed=i==active;
+    uint16_t bg=pressed?0x07ff:i<2?0x1149:0x10c4;
+    lcd.fillRoundRect(242,y+2,76,56,9,bg);
+    int len=strlen(label),size=len<=6?2:1;
+    // Keep the action 16 px tall even when a long word needs narrow glyphs.
+    lcd.setTextSize(size,2);
+    lcd.setTextColor(pressed?0:0xffff);
+    lcd.setCursor(280-3*len*size,y+22-(*hint?7:0));
+    lcd.print(label);
+    if(*hint)nativeText(280-3*int(strlen(hint)),y+39,hint,pressed?0:cyan);
+  }
+  lastHint=actions.hold;oldActive=active;
 }
 Event readFinger(Tick n){
   static Tick poll=0;

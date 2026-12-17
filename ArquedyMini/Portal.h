@@ -302,9 +302,9 @@ void panelDraw(Tick n){
     textLine(ip.c_str(),38,cyan);
     textLine("Codigo do painel",53,muted);textLine(panelKey,65,white,2);
     if(ap)textLine((String("WiFi ")+hotKey).c_str(),88,gold);
-    else textLine(otaAt && n-otaAt<60000?"OTA autorizada":"B 3s OTA se houver",89,muted);
+    else textLine(otaAt && n-otaAt<60000?"OTA autorizada":canOTA()?"Segure 3s para OTA":"Atualize por USB",89,muted);
   }
-  textLine(!onlineMode?"B Ligar WiFi":!wifi&&!ap?"B Criar rede":"B Desligar WiFi",109);
+  textLine(!onlineMode?"Ligar WiFi":!wifi&&!ap?"Criar rede":"Parar WiFi",109);
 }
 #else
 void panelAction(Event,Tick){}

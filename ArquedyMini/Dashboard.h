@@ -72,7 +72,7 @@ void dashboard(Tick n,Mood m,bool note,const char *song){
   eyes(night?ASLEEP:pause&&!note?HAPPY:m,n);accent(extra.style);
   if(night){
     textLine("Modo noturno",78,0x9499);
-    textLine("B Carinho",97,muted);
+    textLine("Toque no rosto",97,muted);
   }else if(tab==PET_TAB){
     char b[36];
     textLine("MEU PET",73,cyan);
@@ -87,18 +87,18 @@ void dashboard(Tick n,Mood m,bool note,const char *song){
         snprintf(b,sizeof b,"Descanso %lu s",(unsigned long)(rest.total>=limit?0:(limit-rest.total+999)/1000));
         textLine(b,105,gold);
       }else if(*song)scroll(song,105,n);
-      else textLine("B Fazer carinho",105,muted);
+      else textLine("Toque para carinho",105,muted);
     }
   }else if(tab==STATUS_TAB){
     char b[32];
     textLine("META DIARIA",73,cyan);
     snprintf(b,sizeof b,"%u / %u min",unsigned(extra.history[0].focusMin),unsigned(extra.goal));
     textLine(b,86,white);
-    if(!note)textLine("B Ver status",105,muted);
+    if(!note)textLine("Ver status",105,muted);
   }else if(tab==MENU_TAB){
     textLine("MENU",73,cyan);
     textLine(items[selected],86,white);
-    if(!note)textLine("B Abrir menu",105,muted);
+    if(!note)textLine("Abrir menu",105,muted);
   }else{
     textLine(pause?"HORA DA PAUSA":focus.running?"EM FOCO":focus.total?"FOCO PAUSADO":"MODO FOCO",73,pause?gold:cyan);
     countdownBar(83);
@@ -131,7 +131,7 @@ void menuCards(){
 #if ARQ_TOUCH
   textLine("Deslize ou toque",114,cyan);
 #else
-  textLine("A Prox.   B Abrir",114,cyan);
+  textLine("Escolha uma opcao",114,cyan);
 #endif
 }
 void focusCard(Tick n){
@@ -139,9 +139,9 @@ void focusCard(Tick n){
   textLine(pause?"HORA DA PAUSA":focus.running?"EM FOCO":focus.total?"FOCO PAUSADO":"MODO FOCO",4,pause?gold:cyan);
   eyes(pause?HAPPY:focus.running?FOCUSED:DRY,n);
   countdownBar(74);
-  textLine(pause?"B Pular  B 3s Fim":focus.running?"B Pausar":focus.total?"B Retomar  B 3s Zera":"B Iniciar",99,white);
+  textLine(pause?"Pular 3s: encerrar":focus.running?"Em andamento":focus.total?"Retomar 3s: zerar":"Iniciar foco",99,white);
   g.fillRoundRect(3,111,122,15,4,pause?0x39c5:cardBlue);
-  textLine(pause?"Beba agua e alongue":"A Menu  A 1s Inicio",115,pause?gold:cyan);
+  textLine(pause?"Beba agua e alongue":"Inicio: voltar",115,pause?gold:cyan);
 }
 void clockCard(Tick n){
   char b[8];clockString(b);
@@ -176,7 +176,7 @@ void productivity(){
   textLine("HOJE",57,muted);
   g.fillRoundRect(4,89,120,19,5,cardBlue);
   snprintf(b,sizeof b,"%u / %u min",minutes,unsigned(extra.goal));textLine(b,95,cyan);
-  textLine("A Pet     B Menu",115,muted);
+  textLine("Ver dados do pet",115,muted);
 }
 void trophy(int id,bool popup){
   bool won=life.badges&(1<<id);
@@ -194,7 +194,7 @@ void trophy(int id,bool popup){
   textLine(badgeNames[id],78,c);
   g.fillRoundRect(5,91,118,18,4,cardBlue);
   textLine(popup?"+2 moedas":won?"Liberada!":"Bloqueada",96,white);
-  if(!popup)textLine("A Prox    B Menu",115,muted);
+  if(!popup)textLine("Proxima conquista",115,muted);
 }
 #if ARQ_WEB
 // Only the current weather card changes. Forecast pages keep their original controls.
@@ -232,6 +232,6 @@ void weatherCard(Tick n){
   snprintf(b,sizeof b,"Ha %lu min",(unsigned long)((n-slot.at)/60000));
   textLine(online::current==feeds::WEATHER?"Atualizando...":online::manual==feeds::WEATHER?"Na fila":
            slot.failed?"Falha ao atualizar":!wifi?"Sem WiFi":slot.data.rain && n-slot.at<900000?"Risco de chuva":b,97,slot.failed?gold:muted);
-  textLine("A Prox   B Atualiza",113,cyan);
+  textLine("Toque em Atualizar",113,cyan);
 }
 #endif
