@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 077
 die(){ echo "$*" >&2; exit 1; }
-version=197d5cadb03e615b43f6829505bd2e36f62d750f
+version=eefbfc6070f73c3a7ec1d9e6d0e7892dc64c5973
 repo=https://github.com/samuelenguni-beep/arquedy-mini-s3.git
 for tool in sudo git python3 docker curl flock; do command -v "$tool" >/dev/null || die "Falta $tool"; done
 exec 9>"$HOME/.arquedy-deploy.lock"
@@ -62,8 +62,12 @@ if not current or not v or not hmac.compare_digest(current[1],v[1]):
 previous=$(inspect '{{.Image}}')
 docker_cmd image tag "$previous" "$project-api:antes-agenda"
 docker_cmd build -t "$project-api:agenda-$version" .
-docker_cmd run --rm --network none --env-file .env -e AGENDA_DB=/tmp/test.sqlite "$project-api:agenda-$version" python -c '
-import agenda,io
+docker_cmd run --rm --network none --env-file .env -e AGENDA_DB=/data/test.sqlite "$project-api:agenda-$version" python -c '
+import agenda,io,os,service,sources
+from pathlib import Path
+assert os.getuid()==10001 and os.getgid()==10001
+for filename in ("agenda.py","agenda.html","service.py","sources.py","wsgi.py"):
+    assert Path(filename).read_bytes()
 assert len(agenda.TOKEN)>=32
 env=dict(PATH_INFO="/v1/agenda/list",REQUEST_METHOD="POST",HTTP_AUTHORIZATION="Bearer "+agenda.TOKEN,CONTENT_LENGTH="2")
 env["wsgi.input"]=io.BytesIO(b"{}")
