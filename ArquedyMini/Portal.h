@@ -49,6 +49,16 @@ void statusJson(){
   String out;out.reserve(3000);out="{";
   auto add=[&](String k,String v){out+=quote(k)+":"+v+",";};
   auto num=[&](String k,uint32_t v){add(k,String(v));};
+  num("revision",agenda.revision);
+  num("clockOK",time(nullptr)>1700000000);
+  out+="\"tasks\":[";
+  for(int i=0;i<agenda.count;i++){
+    const auto &item=agenda.items[i];
+    if(i)out+=",";
+    out+="[";out+=String(item.due);out+=",";out+=quote(item.title);
+    out+=",";out+=String(int(item.tune));out+="]";
+  }
+  out+="],";
   add("name",quote(extra.name));num("xp",pet.xp);num("size",life.size);num("palette",pet.palette);
   num("sarcasm",extra.sarcasm);num("sleep",life.sleepStart);num("wake",life.wake);
   num("eco",extra.portable);num("notify",extra.notify);num("goal",extra.goal);
@@ -140,11 +150,43 @@ void otaChunk(){
   }else if(uploading && u.status==UPLOAD_FILE_END){uploaded=Update.end(true);uploading=false;}
   else if(uploading && u.status==UPLOAD_FILE_ABORTED){Update.abort();uploading=false;}
 }
+void changeTask(){
+  if(!guard())return;
+  if(http.arg("revision")!=String(agenda.revision)){reply(409,"Atualize a lista de tarefas");return;}
+  Agenda next=agenda;
+  if(http.hasArg("remove")){
+    if(!next.resolve(number("remove",0,Agenda::capacity-1),false,0)){
+      reply(400,"Tarefa invalida");return;
+    }
+  }else{
+    String title=http.arg("title"),date=http.arg("when");
+    title.trim();
+    int tune=number("tune",0,2);
+    if(!title.length() || title.length()>40 || clean(title,40)!=title || tune<0){
+      reply(400,"Use ate 40 caracteres simples no titulo");return;
+    }
+    struct tm local={};
+    if(!strptime(date.c_str(),"%Y-%m-%dT%H:%M",&local) || local.tm_year<124 || local.tm_year>199){
+      reply(400,"Data invalida");return;
+    }
+    time_t stamp=mktime(&local),now=time(nullptr);
+    char check[22];strftime(check,sizeof check,"%Y-%m-%dT%H:%M",&local);
+    if(now<1700000000){reply(400,"Ajuste o relogio do pet");return;}
+    if(date!=check || stamp<=now){reply(400,"Confira a data e escolha um horario futuro");return;}
+    Agenda::Item item{};
+    item.due=uint32_t(stamp);item.tune=tune;
+    title.toCharArray(item.title,sizeof item.title);
+    if(!next.insert(item)){reply(409,"Limite de 8 tarefas");return;}
+  }
+  if(!saveAgenda(next)){reply(500,"Erro ao salvar tarefas");return;}
+  reply(200,"Agenda atualizada");
+}
 void setupPortal(){
   snprintf(panelKey,sizeof panelKey,"%05u%05u",unsigned(esp_random()%100000),unsigned(esp_random()%100000));
   snprintf(hotKey,sizeof hotKey,"%05u%05u",unsigned(esp_random()%100000),unsigned(esp_random()%100000));
   http.collectHeaders(fields,1);
   http.on("/",HTTP_GET,[]{lastHttp=millis();http.send_P(200,"text/html; charset=utf-8",html);});
+  http.on("/task",HTTP_POST,changeTask);
   http.on("/state",HTTP_POST,statusJson);
   http.on("/pet",HTTP_POST,[]{applyForm(false);});
   http.on("/routine",HTTP_POST,[]{applyForm(true);});

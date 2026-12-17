@@ -42,7 +42,19 @@ O desenho ocupa 240 × 240 pixels. Na faixa de 80 pixels à direita ficam, de ci
 
 Para as demais funções, use a tabela A/B do [guia de funções](FUNCOES.md). Confirmar e dispensar alertas têm prioridade. A tela Volume controla o iPhone. Os sons locais têm volume fixo.
 
+## Agenda de tarefas
+
+1. Entre no painel pelo navegador com o código do S3 e abra **Rotina → Tarefas**. Confira o relógio do pet. Se estiver sem internet, ajuste em **Relógio local**. Use horário de Brasília (UTC−3).
+2. Digite até 40 caracteres, escolha data, hora futura e aviso **Florir**, **Gotas** ou **Silencioso**. Toque em **Agendar tarefa**. A tela usa texto sem acentos. Para corrigir um item, exclua e cadastre novamente.
+3. No S3, abra **MENU → Tarefas**. A percorre a fila em ordem de horário e B permite ouvir o som escolhido. No aviso, A adia cinco minutos e B conclui e remove a tarefa. Atualize o painel para ver as mudanças feitas no dispositivo.
+
+São até oito tarefas de ocorrência única. A tela acende e a melodia toca uma vez, salvo no modo silencioso. O aviso fica pendente mesmo se a tela apagar de novo. Avisos simultâneos aparecem em sequência, com prioridade para pareamento e alarmes do sistema. A agenda funciona offline com o relógio ajustado. Na hibernação manual não há aviso sonoro nem despertar por tarefa. Pendências vencidas aparecem quando o S3 volta a funcionar com hora válida.
+
+A agenda e os ajustes de tela ficam na memória não volátil da placa, fora do backup de progresso. Evite apagar toda a flash ao atualizar.
+
 ## Brilho e energia
+
+Em **MENU → Tela**, A alterna entre brilho e tempo para apagar. B percorre 10% a 100% em passos de 10% ou 30, 60, 120 e 300 segundos. O ajuste é salvo imediatamente. A luz cai à metade do valor escolhido na metade do prazo. Com a tela apagada, o firmware reduz a frequência de leitura do toque e suspende o desenho. A tabela mostra os valores de fábrica.
 
 | Tempo sem toque | PWM no GPIO 45 | Comportamento |
 |---|---|---|
@@ -54,6 +66,9 @@ Para as demais funções, use a tabela A/B do [guia de funções](FUNCOES.md). C
 Em **Energia**, o comando B de 1 s grava a preferência de brilho automático. **Hibernar** coloca a placa em sono profundo pelo período selecionado. Nesse estado, o toque não desperta o S3 e os alarmes podem ser perdidos.
 
 ## Teste na placa
+
+- Selecione 40% e 30 s. Confira a redução após 15 s e o apagamento após 30 s. Verifique se o primeiro toque só acorda e se os valores persistem ao reiniciar.
+- Agende duas tarefas para o mesmo minuto com sons diferentes. Deixe a tela apagar. Adie a primeira, conclua a segunda e confira o retorno da primeira após cinco minutos.
 
 - Na partida, confira as faixas vermelha, verde, azul, branca e preta, nessa ordem. A indicação Touch 0x38 OK confirma comunicação I²C. A leitura direta por Wire dispensa a biblioteca FT6206. Em caso de falha, o firmware tenta novamente a cada cinco segundos.
 - Confira a orientação em paisagem. Toque em Menu e abra uma opção acima e outra abaixo da seleção. Teste Início e Cores. Ao mudar a paleta, confira se o LED acompanha os olhos.

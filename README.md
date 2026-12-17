@@ -35,10 +35,11 @@ Deslize o dedo na horizontal para trocar de aba. Segure o rosto por 1 segundo pa
 ## Funções
 
 - **Pet** — 28 expressões, humor, nível, acessórios, coleção, missões, diário, conquistas e histórico semanal.
+- **Tarefas** — em Painel → Rotina, agende até oito avisos com data, hora e melodia. Consulte em MENU → Tarefas. No aviso, A adia cinco minutos e B conclui.
 - **Organização** — foco com pausas, produtividade, cronômetro com voltas, treino, descanso, temporizador, hidratação e três alarmes.
 - **Jogos** — reflexo, memória, desvio, pedra-papel-tesoura, pesca, equilíbrio, corrida e conta rápida. Veja as [regras e comandos](FUNCOES.md#jogos).
 - **Bluetooth** — controle de mídia no iPhone, informações da faixa, perfis HID, AMS e avisos opcionais ANCS. Volume atua no telefone. Os efeitos locais têm volume fixo.
-- **Energia** — o brilho cai para metade após 1 minuto sem toque. Após 2 minutos, a luz de fundo e o RGB apagam. O primeiro toque só desperta. Em Energia, segure B por 1 segundo para alternar esse recurso. A hibernação manual pausa os contadores e usa um tempo programado para acordar.
+- **Energia** — em MENU → Tela, A seleciona o campo e B muda o brilho (10 a 100%) ou o tempo para apagar (30, 60, 120 ou 300 s). Por padrão, o brilho cai para metade após 1 minuto sem toque. Após 2 minutos, a luz de fundo e o RGB apagam. O primeiro toque só desperta. Em Energia, segure B por 1 segundo para alternar esse recurso. A hibernação manual pausa os contadores e usa um tempo programado para acordar.
 - **Rede** — relógio por NTP, clima, próximos jogos e resultados do São Paulo FC e destaques do g1. A temperatura fica em traços até haver uma leitura recente.
 
 ## Wi-Fi, painel e VPS

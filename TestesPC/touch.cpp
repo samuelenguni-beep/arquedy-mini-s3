@@ -57,5 +57,10 @@ int main(){
   f.last=UINT32_MAX-100;feed(false,59900);assert(f.light==128);
   feed(false,119900);assert(f.light==0);
   f.automatic=false;feed(false,200000);assert(f.light==255);
+  f.automatic=true;f.brightness=40;f.timeout=30;f.wake(100);
+  assert(f.light==102);feed(false,15100);assert(f.light==51);
+  feed(false,30100);assert(!f.light);
+  f.wake(30200);assert(f.light==102);
+  feed(false,45200);assert(f.light==51);
   puts("OK: gestos, menu, jogos, alerta durante toque, brilho, despertar e rollover");
 }

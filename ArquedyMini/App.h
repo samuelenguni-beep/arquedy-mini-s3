@@ -81,6 +81,7 @@ Assistant assist;
 Settings &cfg=assist.cfg;
 char dateText[20]="Sem data";
 bool nv=false,configError=false;
+#include "Agenda.h"
 void readSettings(){
   Settings x,y;
   if(memory.getBytesLength("auxA")==sizeof x)memory.getBytes("auxA",&x,sizeof x);
@@ -98,14 +99,14 @@ void writeSettings(){
   if(!configError){cfg=next;assist.changed=false;}
 }
 Touch touch;
-enum Screen { FACE, MENU, CLOCK, CHRONO, PORTAL, GAMES, POMODORO, GYM, PAIR, PLAYER, COUNTDOWN, WATER, ALARM, LAPS, OPTIONS, STATUS, COLORS, SIZE_PICK, QUESTS, TROPHIES, STORE, JOURNAL, SHOW, STYLES, DAILY, DIAG, VOL, ENERGY, HIBERNATE, POWER_OFF, LOCAL_WEATHER, FOOTBALL, HEADLINES, COUNT };
+enum Screen { FACE, MENU, CLOCK, CHRONO, PORTAL, GAMES, POMODORO, GYM, PAIR, PLAYER, COUNTDOWN, WATER, ALARM, LAPS, OPTIONS, STATUS, COLORS, SIZE_PICK, QUESTS, TROPHIES, STORE, JOURNAL, SHOW, STYLES, DAILY, DIAG, VOL, ENERGY, HIBERNATE, POWER_OFF, LOCAL_WEATHER, FOOTBALL, HEADLINES, DISPLAY_PREFS, TASK_LIST, COUNT };
 Screen page=FACE;
 enum Shortcut { PET_TAB, FOCUS_TAB, STATUS_TAB, MENU_TAB };
 int tab=PET_TAB;
 int weekdayIndex=-1;
 Tick awardAt=0;
 int awardId=-1;
-const char *items[]={"Olhos","Menu","Relogio","Cronometro","Painel","Jogos","Foco","Treino","Bluetooth","Musica / iOS","Temporizador","Hidratacao","Alarmes","Voltas","Ajustes","Meu pet","Cor dos olhos","Tamanho","Missoes","Conquistas","Acessorios","Diario","Expressoes","Colecao","Semana","Sistema","Volume","Energia","Hibernar","Desligar","Clima","Sao Paulo FC","Noticias"};
+const char *items[]={"Olhos","Menu","Relogio","Cronometro","Painel","Jogos","Foco","Treino","Bluetooth","Musica / iOS","Temporizador","Hidratacao","Alarmes","Voltas","Ajustes","Meu pet","Cor dos olhos","Tamanho","Missoes","Conquistas","Acessorios","Diario","Expressoes","Colecao","Semana","Sistema","Volume","Energia","Hibernar","Desligar","Clima","Sao Paulo FC","Noticias","Tela","Tarefas"};
 static_assert(sizeof items/sizeof *items==COUNT,"menu");
 int selected=CLOCK, hour=-1, minuteOfHour=0;
 bool dirty=false, wifi=false, saveFailed=false;
@@ -122,6 +123,7 @@ void notice(const char *s,Mood mood,Tick n,Tick length=2600){
 void load(){
   nv=memory.begin("arquedy",false);
   if(!nv){saveFailed=true;return;}
+  loadAgenda();
   readSettings();
   Plus x1,x2;
   if(memory.getBytesLength("plus1")==sizeof x1)memory.getBytes("plus1",&x1,sizeof x1);
@@ -182,7 +184,7 @@ void gameAction(Tick n,Event e){
   }
 }
 void action(Event e,Tick n){
-  if(page==GAMES && !clearing && phone::pin<0 && !assist.pending && (e==A||e==B||e==NONE)){
+  if(page==GAMES && !clearing && phone::pin<0 && !assist.pending && !taskDue && (e==A||e==B||e==NONE)){
     gameAction(n,e);return;
   }
   if(e==NONE)return;
@@ -199,6 +201,15 @@ void action(Event e,Tick n){
   }
   if(assist.pending){
     if(e==A || e==B)assist.ack(e==A,n);
+    return;
+  }
+  if(taskDue){
+    if(e==A || e==B){
+      Agenda next=agenda;
+      if(!next.resolve(0,e==A,time(nullptr)) || !saveAgenda(next))
+        notice("Erro ao salvar",SAD,n);
+      else duration=0;
+    }
     return;
   }
   if(e==BACK){
@@ -245,6 +256,24 @@ void action(Event e,Tick n){
   }else if(page>=LOCAL_WEATHER && page<=HEADLINES){online::actionFeed(e,n);
 #endif
   }else if(page==PORTAL){panelAction(e,n);
+  }else if(page==TASK_LIST){
+    if(e==A && agenda.count)cursor=(cursor+1)%agenda.count;
+#if ARQ_TOUCH
+    if(e==B && cursor<agenda.count){
+      auto tune=agenda.items[cursor].tune;
+      if(tune<2)sound::play(tune?sound::DROPS:sound::BLOOM);
+      else notice("Silencioso",DRY,n);
+    }
+  }else if(page==DISPLAY_PREFS){
+    if(e==A)cursor=1-cursor;
+    if(e==B){
+      if(!cursor)finger.brightness=finger.brightness%100+10;
+      else finger.timeout=finger.timeout==30?60:finger.timeout==60?120:finger.timeout==120?300:30;
+      finger.wake(n);light(finger.light);
+      if(!nv || !memory.putUInt("screen1",finger.timeout*1000+finger.brightness))
+        notice("Erro ao salvar",SAD,n);
+    }
+#endif
   }else if(page==ENERGY){
 #if ARQ_TOUCH
     if(e==HOLD){
@@ -417,6 +446,17 @@ void timerText(Tick t){
   snprintf(b,sizeof b,"%02u:%02u:%02u",sec/3600,sec/60%60,sec%60);
   textLine(b,48,white,2);
 }
+void taskCard(int i){
+  const auto &task=agenda.items[i];
+  time_t stamp=task.due;
+  struct tm local={};localtime_r(&stamp,&local);
+  char line[24];
+  strftime(line,sizeof line,"%d/%m/%Y  %H:%M",&local);
+  textLine(line,36,cyan);
+  snprintf(line,sizeof line,"%.20s",task.title);
+  textLine(line,56);
+  if(strlen(task.title)>20)textLine(task.title+20,70);
+}
 #include "Screens.h"
 #include "Dashboard.h"
 void draw(Tick n){
@@ -441,6 +481,11 @@ void draw(Tick n){
     else snprintf(b,sizeof b,"%s",id==3?"Hora da agua":"Tempo esgotado");
     textLine(b,4,gold);eyes(SURPRISE,n);
     textLine("A Adiar 5 min",97,cyan);textLine("B Fechar",112);
+  }else if(taskDue){
+    note=note && !strcmp(message,"Erro ao salvar");
+    textLine("TAREFA",10,gold,2);
+    taskCard(0);
+    textLine("A Adiar 5 min",91,cyan);textLine("B Feito",108);
   }else if((page==FACE || page==POMODORO) && awardId>=0 && n-awardAt<2800 && !note){
     trophy(awardId,true);
   }else if(page==FACE){
@@ -481,6 +526,30 @@ void draw(Tick n){
       case STYLES:
         textLine(styles[cursor],80);eyes(DRY,n);accent(cursor);
         snprintf(b,sizeof b,"B Comprar %d",costs[cursor]);textLine(extra.unlocked&(1<<cursor)?"B Equipar":b,102,gold);break;
+      case TASK_LIST:
+        if(!agenda.count){
+          textLine(agendaError?"Erro de leitura":"Sem tarefas",45,gold);
+          textLine("Painel > Rotina",78,cyan);
+        }else{
+          if(cursor>=agenda.count)cursor=0;
+          taskCard(cursor);
+          snprintf(b,sizeof b,"%d/%d   B Som",cursor+1,agenda.count);
+          textLine(b,89,gold);
+          textLine(hour<0?"Ajuste o relogio":"A Proxima",108,cyan);
+        }
+        break;
+#if ARQ_TOUCH
+      case DISPLAY_PREFS:
+        snprintf(b,sizeof b,"Brilho %d%%",finger.brightness);
+        textLine(b,30,cursor?white:cyan);
+        g.fillRoundRect(14,45,100,6,3,cardBlue);
+        g.fillRoundRect(14,45,finger.brightness,6,3,gold);
+        snprintf(b,sizeof b,"Apagar em %d s",finger.timeout);
+        textLine(b,62,cursor?cyan:white);
+        textLine(finger.automatic?"Reduz na metade":"Auto OFF em Energia",79,muted);
+        textLine("A Prox   B Mudar",101);
+        break;
+#endif
       case ENERGY:
         textLine(extra.portable?"Portatil":"Mesa",30,white,2);
         textLine("B Trocar modo",61,cyan);
@@ -712,7 +781,11 @@ inline void appBegin(){
 #endif
   seed^=micros();lastMinute=saveAt=millis();resumeAll(lastMinute);
 #if ARQ_TOUCH
-  finger.last=lastMinute;
+  unsigned prefs=nv?memory.getUInt("screen1",120100):120100;
+  unsigned seconds=prefs/1000,percent=prefs%1000;
+  if(seconds==30 || seconds==60 || seconds==120 || seconds==300)finger.timeout=seconds;
+  if(percent>=10 && percent<=100 && percent%10==0)finger.brightness=percent;
+  finger.wake(lastMinute);light(finger.light);
   finger.automatic=!nv || memory.getBool("autoDim",true);
   faceColor=tint(DRY,pet.palette);
 #endif
@@ -733,7 +806,7 @@ inline void appTick(){
 #endif
   networkTick(n);n=millis();online::tick(n);
 #endif
-  if(page==GAMES && (assist.pending || phone::pin>=0))game.pause(n-gameTick);
+  if(page==GAMES && (taskDue || assist.pending || phone::pin>=0))game.pause(n-gameTick);
   gameTick=n;
   training.update(n);pauseClock.update(n);
   if(pauseClock.finished(breakLimit)){if(!focus.running)focus.toggle(n);bell("Hora de focar",n);}
@@ -760,6 +833,7 @@ inline void appTick(){
     if(connected && !wifi)configTime(UTC_OFFSET,0,"pool.ntp.org","time.google.com");
     wifi=connected;
     time_t t=time(nullptr);struct tm local;
+    taskDue=agenda.due(t);
     if(t>1700000000 && localtime_r(&t,&local)){
       hour=local.tm_hour;minuteOfHour=local.tm_min;weekdayIndex=local.tm_wday;
       if(page==FACE && n>5000 && !life.sleeping(hour) && lastCelebrate!=unsigned(local.tm_yday+1)){
@@ -805,9 +879,14 @@ inline void appTick(){
   if(unlock&~extra.badges){extra.badges|=unlock;life.coins+=2;dirty=moreDirty=true;}
 #if ARQ_TOUCH
   static int ringing=-1;
-  int alert=assist.first();
+  int alert=phone::pin>=0 || clearing?-1:assist.pending?assist.first():taskDue?sceneId():-1;
   Event event=readFinger(n);
-  if(alert>=0 && alert!=ringing)sound::play(sound::RING);
+  if(alert>=0 && alert!=ringing){
+    finger.wake(n);light(finger.light);
+    if(alert<400)sound::play(sound::RING);
+    else if(agenda.items[0].tune<2)
+      sound::play(agenda.items[0].tune?sound::DROPS:sound::BLOOM);
+  }
   else if(event!=NONE && event!=RESET)
     sound::play(page==FACE && tab==PET_TAB && event==B && sceneId()==FACE?sound::PAT:sound::CLICK);
   ringing=alert;
@@ -858,9 +937,9 @@ inline void appTick(){
   if(clearing && n-lastInput>12000)clearing=false;
   if(page==MENU && n-lastInput>=18000)page=FACE;
 #if ARQ_TOUCH
-  if(!finger.light){delay(5);return;}
+  if(!finger.light){delay(20);return;}
 #endif
-  if(n-lastFrame>=((page==FACE && !assist.pending && phone::pin<0)?(life.sleeping(hour)?200u:extra.portable?100u:50u):40u)){lastFrame=n;draw(n);}
+  if(n-lastFrame>=((page==FACE && !assist.pending && !taskDue && phone::pin<0)?(life.sleeping(hour)?200u:extra.portable?100u:50u):40u)){lastFrame=n;draw(n);}
   conserve(n);
   delay(1);
 }

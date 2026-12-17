@@ -108,7 +108,7 @@ bool blocked(Tick n){
 #if ARQ_WEB
   if(fetchBusy || busyWeb(n))return true;
 #endif
-  return phone::pin>=0 || assist.pending;
+  return phone::pin>=0 || assist.pending || taskDue;
 }
 void powerMessage(const char *top,const char *bottom){
   g.fillScreen(0);textLine(top,40,cyan,2);textLine(bottom,78);

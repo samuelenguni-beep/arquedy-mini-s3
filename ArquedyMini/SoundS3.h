@@ -8,7 +8,7 @@ I2SClass bus;
 TaskHandle_t worker=nullptr;
 std::atomic<bool> meter{false};
 std::atomic<int> level{0};
-enum Cue { START=1, PAT, RING, CLICK };
+enum Cue { START=1, PAT, RING, CLICK, BLOOM, DROPS };
 bool reg(uint8_t address,uint8_t value){
   Wire.beginTransmission(0x18);Wire.write(address);Wire.write(value);
   return Wire.endTransmission()==0;
@@ -27,7 +27,7 @@ bool codec(){
   for(auto &p:setup)if(!reg(p[0],p[1]))return false;
   return true;
 }
-void note(int hz,int ms){
+void note(int hz,int ms,bool soft=false){
   static int16_t samples[512];
   const int total=ms*rate/1000;
   for(int i=0;i<total;){
@@ -35,6 +35,10 @@ void note(int hz,int ms){
     for(int j=0;j<len;j++,i++){
       int edge=i<total-i?i:total-i;
       float gain=edge<110?edge/110.f:1.f;
+      if(soft){
+        float tail=1.f-float(i)/total;
+        gain*=0.85f*tail*tail;
+      }
       samples[2*j]=samples[2*j+1]=int16_t(7200*gain*sinf(6.2831853f*hz*i/rate));
     }
     if(bus.write((uint8_t*)samples,len*4)!=size_t(len*4))return;
@@ -49,6 +53,8 @@ void run(void*){
       if(cue==START){note(523,85);note(659,85);note(784,150);}
       if(cue==PAT){note(740,60);note(988,85);}
       if(cue==RING){note(880,160);note(0,65);note(1175,240);}
+      if(cue==BLOOM){note(523,170,true);note(659,190,true);note(784,230,true);note(1047,460,true);}
+      if(cue==DROPS){note(988,240,true);note(784,270,true);note(587,490,true);}
       if(cue==CLICK)note(660,28);
       note(0,120); // drain DMA before muting the amplifier
       digitalWrite(amp,HIGH);

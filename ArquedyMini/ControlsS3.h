@@ -1,7 +1,7 @@
 #pragma once
 // Included inside ui after the screen and application state declarations.
 int sceneId(){
-  return phone::pin>=0?1000+int(phone::pin):clearing?200:assist.pending?300+assist.first():int(page);
+  return phone::pin>=0?1000+int(phone::pin):clearing?200:assist.pending?300+assist.first():taskDue?400+int(agenda.revision%500):int(page);
 }
 void controls(bool invalidate=false){
   int scene=sceneId();
@@ -13,6 +13,9 @@ void controls(bool invalidate=false){
   const char *a="A",*b="B";
   if(phone::pin>=0 || clearing){a="Nao";b="Sim";}
   else if(assist.pending){a="Adiar";b="Sair";}
+  else if(taskDue){a="Adiar";b="Feito";}
+  else if(page==DISPLAY_PREFS){a="Prox";b="Mudar";}
+  else if(page==TASK_LIST){a="Prox";b="Som";}
   else if(page==FACE){a="Abas";b=tab==PET_TAB?"Afeto":"Abrir";}
   else if(page==MENU){a="Prox";b="Abrir";}
   else if(page==COLORS){a="Mudar";b="Salvar";}
@@ -36,7 +39,7 @@ Event readFinger(Tick n){
   if(result==ft6336::ERROR || result==ft6336::CANCEL){
     // A failed transaction or second finger must never confirm a long press.
     finger.ignore=true;finger.down=false;keys.b.down=false;
-    if(!touchOK){finger.last=millis();finger.light=255;light(255);}
+    if(!touchOK){finger.wake(millis());light(finger.light);}
     return NONE;
   }
   bool pressed=result==ft6336::DOWN;
