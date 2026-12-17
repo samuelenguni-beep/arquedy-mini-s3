@@ -1,0 +1,50 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arquedy • Agenda</title>
+<style>
+body{max-width:660px;margin:auto;padding:24px 16px;background:#081523;color:#eaf5fb;font:16px system-ui}
+h1,h2{letter-spacing:-.04em}h2{font-size:20px;color:#65ebd2}p,li,label{color:#b8ccde}li{padding:.4em 0;overflow-wrap:anywhere}
+form,section{padding:18px;background:#11263b;border-radius:20px;margin:14px 0}
+input,button,select{box-sizing:border-box;max-width:100%;padding:12px;border:1px solid #335067;border-radius:12px;font:inherit;color:white;background:#091727;margin:5px 0 12px}
+input:not([type=checkbox]),select{width:100%}button{background:#68ead5;color:#082634;font-weight:700;cursor:pointer}
+#week{display:flex;justify-content:space-between;flex-wrap:wrap}#week input{display:block;margin:8px auto 15px}output{display:block;color:#ffd886}
+</style>
+<h1>Arquedy · Agenda</h1>
+<label>Chave privada da agenda<input type=password id=key autocomplete=off></label>
+<button id=refresh>Consultar S3</button><output id=msg role=status></output>
+<main hidden id=main><p id=last></p>
+<form id=task><h2>Nova tarefa</h2><label>Título<input id=name maxlength=40 required></label>
+<label>Início · Brasília<input id=when type=datetime-local required></label>
+<label>Prioridade<select id=priority><option>Baixa<option selected>Normal<option>Alta</select></label>
+<label>Melodia<select id=tune><option>Florir<option>Gotas<option>Silencioso</select></label>
+<label>Antecedência em minutos<input type=number id=lead min=0 max=120 value=0 required></label>
+<p>Repetir nos dias marcados ou deixar vazio para uma vez</p><div id=week></div>
+<button>Enviar para a fila</button></form>
+<section><h2>Aguardando entrega</h2><ul id=queue></ul><h2>Na placa</h2><ul id=active></ul></section>
+<section><h2>Histórico</h2><ul id=done></ul><button id=prev>Recentes</button> <button id=next>Anteriores</button></section></main>
+<script>
+const $=id=>document.getElementById(id),fmt=t=>new Date(t*1000).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
+let offset=0;
+'Dom Seg Ter Qua Qui Sex Sáb'.split(' ').forEach((d,i)=>$('week').insertAdjacentHTML('beforeend','<label>'+d+'<input type=checkbox value="'+(1<<i)+'"></label>'));
+async function load(data={}){
+ const add=!!data.title;
+ $('msg').textContent='Consultando…';
+ try{
+ const r=await fetch(location.pathname+'/'+(add?'add':'list'),{method:'POST',headers:{Authorization:'Bearer '+$('key').value},body:JSON.stringify({...data,offset})});
+ if(!r.ok)throw Error('Falha '+r.status+' · '+(await r.text()).slice(0,90));
+ const s=await r.json();$('main').hidden=false;
+ $('last').textContent=s.last?'Última sincronização · '+fmt(s.last):'Aguardando a primeira conexão do S3';
+ for(const k of ['queue','active','done']){
+   $(k).replaceChildren();
+   for(const a of s[k]){const li=document.createElement('li');li.textContent=fmt(a[0])+' · '+a.at(-1);$(k).append(li)}
+   if(!s[k].length)$(k).textContent='Nenhuma tarefa'
+ }
+ $('prev').disabled=!offset;$('next').disabled=s.done.length<50;
+ if(add)$('task').reset();
+ $('msg').textContent=add?'Na fila. A entrega depende da conexão e de espaço na placa.':'Atualizado';
+ }catch(e){$('msg').textContent=e.message}
+}
+$('task').onsubmit=async e=>{e.preventDefault();let b=e.target.querySelector('button');b.disabled=true;
+ await load({title:$('name').value,when:$('when').value,lead:+$('lead').value,priority:$('priority').selectedIndex,tune:$('tune').selectedIndex,days:[...document.querySelectorAll(':checked')].filter(c=>c.type==='checkbox').reduce((m,c)=>m|+c.value,0)});b.disabled=false};
+$('refresh').onclick=()=>load();$('prev').onclick=()=>{offset=Math.max(0,offset-50);load()};$('next').onclick=()=>{offset+=50;load()};
+$('key').oninput=()=>{$('main').hidden=true;offset=0};
+</script></html>

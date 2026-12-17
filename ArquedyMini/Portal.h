@@ -56,7 +56,15 @@ void statusJson(){
     const auto &item=agenda.items[i];
     if(i)out+=",";
     out+="[";out+=String(item.due);out+=",";out+=quote(item.title);
-    out+=",";out+=String(int(item.tune));out+="]";
+    out+=",";out+=String(int(item.tune));
+    out+=",";out+=String(int(item.priority));out+=",";out+=String(int(item.days));
+    out+=",";out+=String(int(item.lead));out+="]";
+  }
+  out+="],\"finished\":[";
+  for(int i=0;i<agenda.finished;i++){
+    if(i)out+=",";
+    out+="[";out+=String(agenda.history[i].at);out+=",";
+    out+=quote(agenda.history[i].title);out+="]";
   }
   out+="],";
   add("name",quote(extra.name));num("xp",pet.xp);num("size",life.size);num("palette",pet.palette);
@@ -162,6 +170,10 @@ void changeTask(){
     String title=http.arg("title"),date=http.arg("when");
     title.trim();
     int tune=number("tune",0,2);
+    int priority=http.hasArg("priority")?number("priority",0,2):1;
+    int days=http.hasArg("days")?number("days",0,127):0;
+    int lead=http.hasArg("lead")?number("lead",0,120):0;
+    if(priority<0 || days<0 || lead<0){reply(400,"Revise a rotina");return;}
     if(!title.length() || title.length()>40 || clean(title,40)!=title || tune<0){
       reply(400,"Use ate 40 caracteres simples no titulo");return;
     }
@@ -174,9 +186,9 @@ void changeTask(){
     if(now<1700000000){reply(400,"Ajuste o relogio do pet");return;}
     if(date!=check || stamp<=now){reply(400,"Confira a data e escolha um horario futuro");return;}
     Agenda::Item item{};
-    item.due=uint32_t(stamp);item.tune=tune;
+    item.due=uint32_t(stamp);item.tune=tune;item.priority=priority;item.days=days;item.lead=lead;
     title.toCharArray(item.title,sizeof item.title);
-    if(!next.insert(item)){reply(409,"Limite de 8 tarefas");return;}
+    if(!next.insert(item)){reply(409,"Limite de 12 tarefas");return;}
   }
   if(!saveAgenda(next)){reply(500,"Erro ao salvar tarefas");return;}
   reply(200,"Agenda atualizada");

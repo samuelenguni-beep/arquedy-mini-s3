@@ -5,9 +5,12 @@ struct Finger {
   Tick last=0, start=0;
   int x=0,y=0,dx=0,dy=0,context=0;
   bool down=false,ignore=false, automatic=true;
-  int light=255, brightness=100, timeout=120;
+  int light=255, brightness=100, timeout=300;
   int pwm()const{return (brightness*255+50)/100;}
   void wake(Tick now){last=now;light=pwm();}
+  void setSlider(int position){
+    brightness=10+(position*90+136)/272;
+  }
   enum Command { IDLE, LEFT, RIGHT, HOME, PALETTE, LONG_B, LONGER_B,
                  PREV, NEXT, ROW, TAB, SWIPE_LEFT, SWIPE_RIGHT };
   int rowOffset()const{return (y*128/240-18)/18-2;}

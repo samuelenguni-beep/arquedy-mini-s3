@@ -115,6 +115,7 @@ Mood reaction=DRY;
 const char *message="";
 constexpr uint16_t white=0xffff, muted=0x9d37, cyan=0x76fb, pink=0xfab6, gold=0xfe29;
 #if ARQ_TOUCH
+#include "Surface.h"
 #include "ControlsS3.h"
 #endif
 void notice(const char *s,Mood mood,Tick n,Tick length=2600){
@@ -460,6 +461,9 @@ void taskCard(int i){
 #include "Screens.h"
 #include "Dashboard.h"
 void draw(Tick n){
+#if ARQ_TOUCH
+  if(surfaceDraw(n))return;
+#endif
   g.fillScreen(navy);char b[40];
   auto track=phone::snapshot();
   bool note=n-noticed<duration;
@@ -483,7 +487,9 @@ void draw(Tick n){
     textLine("A Adiar 5 min",97,cyan);textLine("B Fechar",112);
   }else if(taskDue){
     note=note && !strcmp(message,"Erro ao salvar");
-    textLine("TAREFA",10,gold,2);
+    auto &first=agenda.items[0];
+    textLine(time(nullptr)>=first.due+60?"ATRASADA":"TAREFA",5,gold,2);
+    textLine(first.priority==2?"Prioridade alta":first.priority?"Prioridade normal":"Prioridade baixa",24,cyan);
     taskCard(0);
     textLine("A Adiar 5 min",91,cyan);textLine("B Feito",108);
   }else if((page==FACE || page==POMODORO) && awardId>=0 && n-awardAt<2800 && !note){
@@ -496,6 +502,10 @@ void draw(Tick n){
     if(!note && pauseClock.running)current=SLEEPY;
     if(!note && assist.timer.running && !focus.running)current=THINK;
     if(n<1600 && !note)current=n<600?SLEEPY:SURPRISE;
+#if ARQ_TOUCH
+    if(finger.automatic && n-finger.last>=30000 && !focus.running && !note)
+      current=n-finger.last>=180000?ASLEEP:SLEEPY;
+#endif
     dashboard(n,note?reaction:current,note,track.playing?track.title:"");
   }else if(page==MENU){
     menuCards();
@@ -584,7 +594,7 @@ void draw(Tick n){
         snprintf(b,sizeof b,"BLE %d dBm",int(phone::signalDb));textLine(phone::secure?b:"BLE offline",65);
         textLine(saveFailed||moreError||configError?"Erro NVS":"NVS OK",81,gold);
         #if ARQ_TOUCH
-        snprintf(b,sizeof b,"Mic %d%%",sound::level.load());
+        batteryText(b,sizeof b);
         textLine(sound::worker?b:"Falha ES8311/I2S",100,cyan);
 #else
         textLine(extra.portable?"Portatil":"Mesa",100,cyan);
@@ -781,10 +791,11 @@ inline void appBegin(){
 #endif
   seed^=micros();lastMinute=saveAt=millis();resumeAll(lastMinute);
 #if ARQ_TOUCH
-  unsigned prefs=nv?memory.getUInt("screen1",120100):120100;
+  unsigned prefs=nv?memory.getUInt("screen1",300100):300100;
+  surfaceLoad();
   unsigned seconds=prefs/1000,percent=prefs%1000;
   if(seconds==30 || seconds==60 || seconds==120 || seconds==300)finger.timeout=seconds;
-  if(percent>=10 && percent<=100 && percent%10==0)finger.brightness=percent;
+  if(percent>=10 && percent<=100)finger.brightness=percent;
   finger.wake(lastMinute);light(finger.light);
   finger.automatic=!nv || memory.getBool("autoDim",true);
   faceColor=tint(DRY,pet.palette);
@@ -847,8 +858,15 @@ inline void appTick(){
       if(extra.history[0].day!=uint32_t((t+UTC_OFFSET)/86400)){
         extra.date(uint32_t((t+UTC_OFFSET)/86400));moreDirty=true;
       }
+#if ARQ_TOUCH
+      sound::quiet=life.sleeping(hour);
+      dayNotices(n,t,local);
+#endif
       assist.date(uint32_t((t+UTC_OFFSET)/86400),hour*60+minuteOfHour);
       if(!synced && life.lastSeen && t>life.lastSeen+28800){
+#if ARQ_TOUCH
+        missed=true;
+#endif
         life.entry(RETURNED);notice("Olha quem voltou!",SWEET,n);
       }
       synced=true;
@@ -872,12 +890,19 @@ inline void appTick(){
   if(n-saveAt>=600000)commit(n);
   phone::wantsNotices=extra.notify!=0;
   int notification=phone::takeAlert();
+#if ARQ_TOUCH
+  if(extra.notify && notification>=0){
+    strcpy(bulletin,notification==1?"Ligacao iPhone":notification==2?"Chamada perdida":"Aviso no iPhone");
+    visualDirty=true;
+  }
+#endif
   if(extra.notify && notification>=0)notice(notification==1?"Ligacao iPhone":notification==2?"Chamada perdida":"Aviso no iPhone",SURPRISE,n);
   int bonus=extra.weeklyBonus();
   if(bonus){life.coins+=bonus;moreDirty=dirty=true;notice("Bonus semanal!",STAR,n);}
   uint8_t unlock=(extra.wins>=1)|((extra.wins>=25)<<1)|((extra.history[0].focusMin>=extra.goal)<<2)|((extra.unlocked==15)<<3);
   if(unlock&~extra.badges){extra.badges|=unlock;life.coins+=2;dirty=moreDirty=true;}
 #if ARQ_TOUCH
+  surfaceTick(n);
   static int ringing=-1;
   int alert=phone::pin>=0 || clearing?-1:assist.pending?assist.first():taskDue?sceneId():-1;
   Event event=readFinger(n);
@@ -891,7 +916,7 @@ inline void appTick(){
     sound::play(page==FACE && tab==PET_TAB && event==B && sceneId()==FACE?sound::PAT:sound::CLICK);
   ringing=alert;
   action(event,n);
-  sound::meter=page==DIAG && finger.light && sceneId()==DIAG;
+
 #else
   action(keys.read(!digitalRead(KEY_A),!digitalRead(KEY_B),n),n);
 #endif
@@ -930,14 +955,19 @@ inline void appTick(){
   bool grown=pet.xp/100>oldLevel;
   if(done!=life.done && !finishedFocus)notice("Missao! +3 moedas",PROUD,n);
   if(grown){life.entry(GROW);notice("Subi de nivel!",STAR,n);}
+#if ARQ_TOUCH
+  if((grown || badge) && !taskDue && !assist.pending)sound::play(sound::JOY);
+#endif
   if(grown || badge || done!=life.done || finishedFocus || bonus){
     dirty=true;commit(n);
   }
   if(ending){finishPower(n);return;}
   if(clearing && n-lastInput>12000)clearing=false;
-  if(page==MENU && n-lastInput>=18000)page=FACE;
+  if(page==MENU && n-lastInput>=30000)page=FACE;
 #if ARQ_TOUCH
-  if(!finger.light){delay(20);return;}
+  if(!finger.light){delay(n-finger.last>=900000?45:20);return;}
+  if(!finger.down && !taskDue && !assist.pending && phone::pin<0 && page==FACE &&
+     finger.automatic && n-finger.last>=30000 && n-lastFrame<170){delay(6);return;}
 #endif
   if(n-lastFrame>=((page==FACE && !assist.pending && !taskDue && phone::pin<0)?(life.sleeping(hour)?200u:extra.portable?100u:50u):40u)){lastFrame=n;draw(n);}
   conserve(n);

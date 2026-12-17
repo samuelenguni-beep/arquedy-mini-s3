@@ -6,9 +6,9 @@ namespace sound {
 constexpr int amp=1, rate=22050;
 I2SClass bus;
 TaskHandle_t worker=nullptr;
-std::atomic<bool> meter{false};
-std::atomic<int> level{0};
-enum Cue { START=1, PAT, RING, CLICK, BLOOM, DROPS };
+std::atomic<int> volume{60};
+bool quiet=false;
+enum Cue { START=1, PAT, RING, CLICK, BLOOM, DROPS, JOY, MISS, RESTING };
 bool reg(uint8_t address,uint8_t value){
   Wire.beginTransmission(0x18);Wire.write(address);Wire.write(value);
   return Wire.endTransmission()==0;
@@ -39,44 +39,41 @@ void note(int hz,int ms,bool soft=false){
         float tail=1.f-float(i)/total;
         gain*=0.85f*tail*tail;
       }
-      samples[2*j]=samples[2*j+1]=int16_t(7200*gain*sinf(6.2831853f*hz*i/rate));
+      samples[2*j]=samples[2*j+1]=int16_t(120.f*volume.load()*gain*sinf(6.2831853f*hz*i/rate));
     }
     if(bus.write((uint8_t*)samples,len*4)!=size_t(len*4))return;
   }
 }
 void run(void*){
-  static int16_t input[512];
+
   for(;;){
     uint32_t cue=0;
-    if(xTaskNotifyWait(0,UINT32_MAX,&cue,meter?0:pdMS_TO_TICKS(80))){
+    if(xTaskNotifyWait(0,UINT32_MAX,&cue,portMAX_DELAY)){
       digitalWrite(amp,LOW);
       if(cue==START){note(523,85);note(659,85);note(784,150);}
       if(cue==PAT){note(740,60);note(988,85);}
       if(cue==RING){note(880,160);note(0,65);note(1175,240);}
       if(cue==BLOOM){note(523,170,true);note(659,190,true);note(784,230,true);note(1047,460,true);}
       if(cue==DROPS){note(988,240,true);note(784,270,true);note(587,490,true);}
+      if(cue==JOY){note(659,90,true);note(988,180,true);}
+      if(cue==MISS){note(587,170,true);note(440,260,true);}
+      if(cue==RESTING){note(392,190,true);note(330,270,true);}
       if(cue==CLICK)note(660,28);
       note(0,120); // drain DMA before muting the amplifier
       digitalWrite(amp,HIGH);
-    }else if(meter){
-      size_t count=bus.readBytes((char*)input,sizeof input)/2;
-      int peak=0;
-      for(size_t i=0;i<count;i++)if(abs(int(input[i]))>peak)peak=abs(int(input[i]));
-      level=peak*100/32768;
-      vTaskDelay(1);
     }
   }
 }
 void play(Cue cue){
-  if(worker)xTaskNotify(worker,cue,cue==CLICK?eSetValueWithoutOverwrite:eSetValueWithOverwrite);
+  if(worker && !quiet && volume.load())xTaskNotify(worker,cue,cue==CLICK?eSetValueWithoutOverwrite:eSetValueWithOverwrite);
 }
 void begin(){
   pinMode(amp,OUTPUT);digitalWrite(amp,HIGH);
-  bus.setPins(5,7,8,6,4);
+  bus.setPins(5,7,8,-1,4);
   if(!bus.begin(I2S_MODE_STD,rate,I2S_DATA_BIT_WIDTH_16BIT,I2S_SLOT_MODE_STEREO))return;
   if(!codec() || xTaskCreatePinnedToCore(run,"MiniSom",4096,nullptr,2,&worker,0)!=pdPASS){
     worker=nullptr;bus.end();return;
   }
-  play(START);
+  // Playback starts only after the saved volume and quiet hours are known.
 }
 }

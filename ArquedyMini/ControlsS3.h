@@ -45,12 +45,28 @@ Event readFinger(Tick n){
   bool pressed=result==ft6336::DOWN;
   int scene=sceneId();
   auto cmd=finger.sample(pressed,x,y,n,scene,scene==MENU,scene==FACE);
-  light(finger.light);
+  int target=finger.light;
+  if(finger.automatic && target && !pressed && n-finger.last>=60000 && finger.timeout>=120)
+    target=(finger.pwm()+1)/2;
+  if(life.sleeping(hour) && target>50 && scene!=DISPLAY_PREFS)target=50;
+  if(finger.automatic && !pressed && !finger.down && finger.light && n-finger.last+1000>=Tick(finger.timeout)*1000){
+    Tick remaining=Tick(finger.timeout)*1000-(n-finger.last);
+    target=1+(target-1)*remaining/1000;
+  }else if(target && applied>target+3 && !pressed)target=applied-3;
+  light(target);
   if(!finger.light)rgb(0);
-  if(pressed)lastInput=n;
+  if(pressed){
+    if(n-lastInput>3600000 && scene==FACE)missed=true;
+    static Tick observedAt=0;
+    if(hour>=0 && (!observedAt || n-observedAt>=900000)){
+      extra.observe(hour);moreDirty=true;observedAt=n;
+    }
+    lastInput=n;
+  }
   keys.b.down=finger.down && !finger.ignore &&
     (finger.x>=240?(finger.y>=60 && finger.y<120):(scene==FACE || (scene!=MENU && finger.x>=120)));
   keys.b.since=finger.start;
+  if(surfaceInput(scene,cmd,pressed,x,n))return NONE;
   using F=Finger;
   switch(cmd){
     case F::LEFT:case F::NEXT:return A;

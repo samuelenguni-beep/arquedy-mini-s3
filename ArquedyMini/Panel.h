@@ -26,9 +26,12 @@ table{width:100%;font-size:13px;text-align:center}td,th{padding:6px 1px;border-b
 <label>O que fazer<input id="taskTitle" maxlength="40" required placeholder="Ex. Conferir o filtro"></label>
 <label>Data e hora de Brasília<input id="taskWhen" type="datetime-local" required></label>
 <label>Aviso<select id="taskTune"><option>Florir</option><option>Gotas</option><option>Silencioso</option></select></label>
+<label>Prioridade<select id="priority"><option>Baixa</option><option selected>Normal</option><option>Alta</option></select></label>
+<label>Antecedência em minutos (0 desativa)<input type="number" id="lead" min="0" max="120" value="0" required></label>
+<p>Repetir a partir da data escolhida. Deixe vazio para uma vez.</p><div id="week" class="row"></div>
 <button>Agendar tarefa</button></form>
 <p>O visor mostra o texto sem acentos. Cada aviso toca uma vez.</p>
-<div id="taskList"></div></section><section><h2>Metas e horários</h2><form id="routine"><label>Foco diário em minutos<input type="number" name="goal" min="1" max="600"></label><label>Pomodoro<select name="auto"><option>Um ciclo</option><option>Automático com pausas</option></select></label><label>Copos de 250 ml<input name="cups" min="1" max="20" type="number"></label><label>Lembrete de água<select name="water"><option>Desligado</option><option>30 min</option><option>60 min</option><option>90 min</option><option>120 min</option></select></label><div id="alarms"></div><button>Salvar rotina</button></form></section><section><h2>Relógio local</h2><input type="datetime-local" id="date"><button id="clock">Ajustar sem NTP</button><p>UTC−3. A próxima sincronização de rede pode substituir o horário manual.</p><div id="month"></div></section></div>
+<div id="taskList"></div><h2>Últimas conclusões</h2><div id="finished"></div></section><section><h2>Metas e horários</h2><form id="routine"><label>Foco diário em minutos<input type="number" name="goal" min="1" max="600"></label><label>Pomodoro<select name="auto"><option>Um ciclo</option><option>Automático com pausas</option></select></label><label>Copos de 250 ml<input name="cups" min="1" max="20" type="number"></label><label>Lembrete de água<select name="water"><option>Desligado</option><option>30 min</option><option>60 min</option><option>90 min</option><option>120 min</option></select></label><div id="alarms"></div><button>Salvar rotina</button></form></section><section><h2>Relógio local</h2><input type="datetime-local" id="date"><button id="clock">Ajustar sem NTP</button><p>UTC−3. A próxima sincronização de rede pode substituir o horário manual.</p><div id="month"></div></section></div>
 <div data-tab="Dados" hidden><section><h2>Atividade • últimos 30 dias</h2><table><thead><tr><th>Data</th><th>Foco</th><th>Séries</th><th>Vitórias</th><th>Copos</th></tr></thead><tbody id="days"></tbody></table><h2 style="margin-top:20px">Treinos recentes</h2><table><tbody id="workouts"></tbody></table><p id="records"></p></section>
 <section><h2>Backup</h2><p>Arquivo de progresso 0.9, sem dados de Wi-Fi. A restauração substitui o progresso e reinicia o pet.</p><button id="save">Baixar cópia</button><input id="file" type="file" accept=".arq"><button id="restore" class="soft">Restaurar cópia</button></section></div>
 <div data-tab="Sistema" hidden><section><h2>Diagnóstico</h2><p id="diag"></p></section><section><h2>Rede Wi-Fi</h2><p>Use somente em rede privada de confiança. A conexão local usa HTTP.</p><form id="net"><input name="ssid" maxlength="32" placeholder="Rede 2,4 GHz" required><input type="password" name="pass" minlength="8" maxlength="63" autocomplete="new-password" placeholder="Senha" required><button>Salvar e reiniciar</button></form></section>
@@ -47,17 +50,25 @@ async function api(url,args={}){
 for(let i=0;i<3;i++)$('alarms').insertAdjacentHTML('beforeend','<article><label>Alarme '+(i+1)+'<input type="time" name="time'+i+'" required></label><input name="note'+i+'" maxlength="20"><select name="on'+i+'"><option>Desligado</option><option>Ligado</option></select></article>');
 const fmt=d=>d?new Date(d*86400000).toLocaleDateString('pt-BR',{timeZone:'UTC'}):'Sem data';
 function table(id,rows){$(id).replaceChildren();for(let a of rows){let tr=$(id).insertRow();for(let v of a)tr.insertCell().textContent=v}}
+const weekdays=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+weekdays.forEach((d,i)=>$('week').insertAdjacentHTML('beforeend','<label>'+d+'<input type="checkbox" value="'+(1<<i)+'"></label>'));
 let revision;
 function renderTasks(s){
  revision=s.revision;
- $('taskStatus').textContent=s.tasks.length+'/8 tarefas. '+(s.clockOK?'':'Ajuste o relógio abaixo antes de agendar.');
+ $('taskStatus').textContent=s.tasks.length+'/12 tarefas. '+(s.clockOK?'':'Ajuste o relógio abaixo antes de agendar.');
  $('taskList').replaceChildren();
- s.tasks.forEach(([stamp,title,tune],i)=>{
+ $('finished').replaceChildren();
+ s.finished.forEach(([at,name])=>{
+   const p=document.createElement('p');p.textContent=new Date(at*1000).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})+' · '+name;
+   $('finished').append(p)
+ });
+ s.tasks.forEach(([stamp,title,tune,priority,days,lead],i)=>{
    const row=document.createElement('article'),label=document.createElement('p'),del=document.createElement('button');
    label.textContent=title+' · '+new Date(stamp*1000).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'})+' · '+$('taskTune').options[tune].text;
-   del.textContent='Excluir';
+   label.textContent+=' · '+$('priority').options[priority].text+' · '+(days?weekdays.filter((d,k)=>days&(1<<k)).join(' '):'Uma vez')+(lead?' · '+lead+' min antes':'')+(stamp*1000<Date.now()?' · ATRASADA':'');
+   del.textContent=days?'Excluir série':'Excluir';
    del.onclick=async()=>{
-     if(!confirm('Excluir '+title+'?'))return;
+     if(!confirm((days?'Excluir toda a série de ':'Excluir ')+title+'?'))return;
      toast(await api('task',{revision:s.revision,remove:i}));await refresh(false)
    };
    row.append(label,del);$('taskList').append(row)
@@ -66,7 +77,7 @@ function renderTasks(s){
 $('newTask').onsubmit=async e=>{
  e.preventDefault();
  const title=$('taskTitle').value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
- toast(await api('task',{revision,title,when:$('taskWhen').value,tune:$('taskTune').selectedIndex}));
+ toast(await api('task',{revision,title,when:$('taskWhen').value,tune:$('taskTune').selectedIndex,priority:$('priority').selectedIndex,lead:$('lead').value,days:[...document.querySelectorAll('#week :checked')].reduce((mask,c)=>mask|Number(c.value),0)}));
  $('newTask').reset();await refresh(false)
 };
 async function refresh(fill){

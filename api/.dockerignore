@@ -3,3 +3,6 @@
 !sources.py
 !service.py
 !wsgi.py
+
+!agenda.py
+!agenda.html

@@ -68,7 +68,7 @@ void present(){
 #if ARQ_TOUCH
   controls();
 #if ARQ_LED
-  rgb(faceColor);
+  rgb((finger.automatic && millis()-finger.last>=180000) || life.sleeping(hour)?0:faceColor);
 #endif
   if(!previous && ESP.getFreeHeap()>84000
 #if ARQ_WEB
