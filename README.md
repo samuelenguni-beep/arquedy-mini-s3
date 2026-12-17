@@ -6,9 +6,9 @@ Pet virtual de mesa para a **LCDWIKI ES3C28P com ESP32-S3 e tela capacitiva de 2
 
 Este repositório é dedicado ao **S3 com touch**. Para a placa de 1,44″ com botões, use o [Arquedy Mini C3](https://github.com/samuelenguni-beep/arquedy-mini).
 
-![Simulação do conteúdo das abas PET, FOCO, STATUS e MENU, do clima e do modo noturno](ArquedyMini/Abas.png)
+**Ações por contexto** — O cronômetro mostra Iniciar, Pausar e Retomar conforme a contagem. Nos acessórios, Comprar muda para Equipar quando o item já pertence ao pet.
 
-As prévias mostram o quadro central com dados de exemplo. Na placa, a tela horizontal de 320 × 240 exibe esse quadro em 240 × 240 e uma barra de controles à direita.
+O quadro central ocupa 240 × 240 pixels. A barra lateral de 80 pixels fica à direita. O menu, a central e os ajustes de tela usam a largura inteira.
 
 ## Primeira gravação
 
@@ -23,14 +23,14 @@ As prévias mostram o quadro central com dados de exemplo. Na placa, a tela hori
 | Na tela inicial | O que fazer |
 |---|---|
 | PET | Toque no rosto para fazer carinho. Acompanhe o nível, o XP e as expressões |
-| FOCO | Toque na aba para ver a contagem. Toque em Abrir e depois em B para iniciar ou pausar |
-| STATUS | Veja a meta diária. Toque em Abrir para consultar produtividade e dados do pet |
+| FOCO | Toque na aba para ver a contagem. Abra **Foco** na barra lateral e toque em **Iniciar** |
+| STATUS | Veja a meta diária. Toque em **Status** para consultar a produtividade e os dados do pet |
 | MENU | Toque para abrir a grade em tela cheia. Deslize ou use as setas para trocar de página |
-| Barra lateral | Use os dois primeiros controles como A e B. Início volta ao rosto e Cores abre a paleta |
+| Barra lateral | Os comandos de cima mudam conforme a tela. **Início** volta ao rosto e **Cores** abre a paleta |
 
-Deslize o dedo na horizontal para trocar de aba. Segure o rosto por 1 segundo para o relógio ou por 3 segundos para Energia. Solte para confirmar. Nos jogos, toque na metade esquerda para A e na direita para B.
+Deslize o dedo na horizontal para trocar de aba. Segure o rosto por 1 segundo para o relógio ou por 3 segundos para Energia. Solte para confirmar. Nos jogos, toque no lado indicado ou no comando correspondente da barra lateral.
 
-![Exemplos das telas de rotina e progresso](ArquedyMini/Telas.png)
+Nos alarmes, escolha **Editar**, ajuste a hora com **+1 h**, toque em **Minutos**, use **+1 min** e confirme em **Salvar**.
 
 ## Central e agenda
 
@@ -41,16 +41,16 @@ Cadastre tarefas em **Painel → Rotina**. A placa mantém 12 tarefas, repetiç�
 ## Funções
 
 - **Pet** — 28 expressões, humor, nível, acessórios, coleção, missões, diário, conquistas e histórico semanal.
-- **Tarefas** — em Painel → Rotina, agende até doze avisos com data, hora e melodia. Consulte em MENU → Tarefas. No aviso, A adia cinco minutos e B conclui.
+- **Tarefas** — em Painel → Rotina, agende até doze avisos com data, hora e melodia. Consulte em MENU → Tarefas. No aviso, **Adiar** dá mais cinco minutos e **Feito** conclui.
 - **Organização** — foco com pausas, produtividade, cronômetro com voltas, treino, descanso, temporizador, hidratação e três alarmes.
 - **Jogos** — reflexo, memória, desvio, pedra-papel-tesoura, pesca, equilíbrio, corrida e conta rápida. Veja as [regras e comandos](FUNCOES.md#jogos).
-- **Bluetooth** — controle de mídia no iPhone, informações da faixa, perfis HID, AMS e avisos opcionais ANCS. Volume atua no telefone. O som do S3 é ajustado em Tela.
-- **Energia** — em MENU → Tela, arraste o brilho entre 10 e 100% e selecione 30, 60, 120 ou 300 s para apagar. No padrão novo, o brilho cai após 1 minuto, o relógio aparece no rosto aos 3 minutos e a tela apaga aos 5 minutos. Configurações anteriores são preservadas. O primeiro toque só desperta. Em Energia, segure B por 1 segundo para alternar esse recurso. A hibernação manual pausa os contadores e usa um tempo programado para acordar.
+- **Bluetooth** — controle de mídia no iPhone, informações da faixa, perfis HID, AMS e avisos opcionais ANCS. Volume atua no telefone. O som do S3 é ajustado em Tela e som.
+- **Energia** — em MENU → Tela e som, arraste o brilho entre 10 e 100% e selecione 30, 60, 120 ou 300 s para apagar. No padrão novo, o brilho cai após 1 minuto, o relógio aparece no rosto aos 3 minutos e a tela apaga aos 5 minutos. Configurações anteriores são preservadas. O primeiro toque só desperta. Em Energia, segure o controle **Mesa** ou **Portátil** por 1 segundo para alternar esse recurso. A hibernação manual pausa os contadores e usa um tempo programado para acordar.
 - **Rede** — relógio por NTP, clima, próximos jogos e resultados do São Paulo FC e destaques do g1. A temperatura fica em traços até haver uma leitura recente.
 
 ## Wi-Fi, painel e VPS
 
-Use uma rede de 2,4 GHz. O arquivo Private.h tem prioridade sobre os campos de [Config.h](ArquedyMini/Config.h). Um SSID preenchido no firmware prevalece sobre a rede salva pelo painel. Sem nenhuma rede configurada, abra **MENU → Painel**, conecte-se a **Arquedy-Config** e use o IP e os códigos exibidos. A rede temporária dura dez minutos.
+Use uma rede de 2,4 GHz. O arquivo Private.h tem prioridade sobre os campos de [Config.h](ArquedyMini/Config.h). Um SSID preenchido no firmware prevalece sobre a rede salva pelo painel. Sem nenhuma rede configurada, abra **MENU → Painel WiFi**, conecte-se a **Arquedy-Config** e use o IP e os códigos exibidos. A rede temporária dura dez minutos.
 
 Na rede local, acesse pelo navegador o endereço HTTP indicado em Painel. O código de acesso de dez dígitos muda ao reiniciar. Use o painel para personalizar o pet, revisar o histórico e exportar o backup. Mantenha o painel em uma rede de confiança.
 

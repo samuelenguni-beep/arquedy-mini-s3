@@ -117,11 +117,11 @@ Adicione apenas as duas linhas abaixo ao seu `ArquedyMini/Private.h` local, pres
 #define ARQ_API_TOKEN "substitua-pelo-token-da-vps"
 ```
 
-Grave o firmware da mesma branch, aguarde a sincronização da hora e teste Clima, Futebol e Notícias. O botão B consulta o cache da VPS. O ESP consulta automaticamente a cada 15 minutos quando disponível e tenta de novo após 5 minutos em caso de falha. O código mantém a validação TLS. Se aparecer “Negociacao TLS”, anote o valor e a RAM pré-TLS. A resposta menor só ajuda depois de estabelecer HTTPS. Para voltar às consultas diretas, retire as duas linhas e recompile.
+Grave o firmware da mesma branch, aguarde a sincronização da hora e teste Clima, Futebol e Notícias. O comando **Atualizar** consulta o cache da VPS. O ESP consulta automaticamente a cada 15 minutos quando disponível e tenta de novo após 5 minutos em caso de falha. O código mantém a validação TLS. Se aparecer “Negociacao TLS”, anote o valor e a RAM pré-TLS. A resposta menor só ajuda depois de estabelecer HTTPS. Para voltar às consultas diretas, retire as duas linhas e recompile.
 
 ## Diagnóstico
 
-O título **Clima / API** confirma que o firmware foi compilado com a URL da VPS. O título aparece mesmo sem uma resposta válida. A tela inicial mantém os traços enquanto o clima estiver indisponível ou vencido. O botão B em Clima solicita o resumo completo.
+O título **Clima / API** confirma que o firmware foi compilado com a URL da VPS. O título aparece mesmo sem uma resposta válida. A tela inicial mantém os traços enquanto o clima estiver indisponível ou vencido. O comando **Atualizar** em Clima solicita o resumo completo.
 
 | Mensagem | O que conferir |
 |---|---|

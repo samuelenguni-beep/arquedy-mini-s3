@@ -13,7 +13,7 @@ Use a versão com FT6336G capacitivo. A seleção do ESP32-S3 ativa este conjunt
 
 O caminho recomendado é copiar [Private.h.example](ArquedyMini/Private.h.example) para **ArquedyMini/Private.h** e editar a cópia na IDE. Esse arquivo fica fora do Git. Se preferir preencher a configuração diretamente, use a alternativa abaixo.
 
-Abra a aba **Config.h** na IDE e preencha as aspas de `ARQ_SSID` e `ARQ_PASSWORD` com uma rede de 2,4 GHz. Grave o sketch por USB. O ícone Wi-Fi aparece na barra superior e **Menu → Painel** mostra o IP quando conectado.
+Abra a aba **Config.h** na IDE e preencha as aspas de `ARQ_SSID` e `ARQ_PASSWORD` com uma rede de 2,4 GHz. Grave o sketch por USB. O ícone Wi-Fi aparece na barra superior e **Menu → Painel WiFi** mostra o IP quando conectado.
 
 Se já tiver o **Private.h** do C3, copie-o para a pasta do sketch antes de abrir a IDE. Nesse caso edite apenas o Private.h, que substitui o bloco de credenciais do Config.h. Também é possível fazer uma cópia de **Private.h.example** com esse nome. Guarde os dados apenas localmente. Não publique o Config.h preenchido nem o binário personalizado.
 
@@ -23,37 +23,37 @@ Para usar a VPS, habilite também `ARQ_API_URL` e `ARQ_API_TOKEN` no mesmo arqui
 
 ## Controles
 
-Menu, central, Tela e relógio de repouso usam 320 × 240. No rosto e nas telas tradicionais, o desenho ocupa 240 × 240 pixels. Na faixa de 80 pixels à direita ficam, de cima para baixo, A, B, Início e Cores. Os dois primeiros mostram nomes de ações no rosto, no menu, nas confirmações e nos avisos. Os comandos são executados ao soltar.
+Menu, central, Tela e som e relógio de repouso usam 320 × 240. No rosto e nas telas internas, o quadro ocupa 240 × 240 pixels. A faixa lateral mostra as ações disponíveis. Os textos menores explicam o que acontece ao segurar e soltar. Alertas e confirmações substituem os atalhos enquanto aguardam resposta.
 
 | Onde | Gesto | Ação |
 |---|---|---|
 | Aba PET | Toque no rosto ou em Afeto | Carinho |
 | Rosto | Segure o rosto por 1 s / 3 s | Relógio / Energia |
-| Tela inicial | Toque em PET, FOCO ou STATUS | Mostra o resumo da aba. Toque no quadro ou em Abrir para entrar em Foco ou Status |
+| Tela inicial | Toque em PET, FOCO ou STATUS | Mostra o resumo da aba. Toque no quadro ou no controle lateral **Foco** ou **Status** |
 | Tela inicial | Deslize na horizontal ou toque em Abas | Alterna entre as quatro abas |
 | Tela inicial | Toque em MENU | Abre a lista |
 | Menu | Deslize ou use as setas | Troca a página da grade |
 | Menu | Toque em um ícone | Abre a opção tocada |
-| Jogos e demais telas | Metade esquerda / direita do quadro | A / B, inclusive comandos longos |
+| Jogos e demais telas | Metade esquerda / direita do quadro | Primeira / segunda ação lateral, inclusive comandos longos |
 | Barra lateral | Início / Cores | Voltar ao rosto / abrir a paleta |
-| Energia | Segure B por 1 s e solte antes de 3 s | Ativa ou desativa o brilho automático e salva a preferência |
+| Energia | Segure **Mesa** ou **Portátil** por 1 s e solte antes de 3 s | Ativa ou desativa o brilho automático e salva a preferência |
 | Sistema | Observe BAT | Tensão no terminal de bateria |
-| Inicialização | Mantenha o dedo na segunda área lateral (B) durante a inicialização do touch | Atalho de Bluetooth sem Wi-Fi |
+| Inicialização | Mantenha o dedo na segunda área lateral durante a inicialização do touch | Atalho de Bluetooth sem Wi-Fi |
 
-Para as demais funções, use a tabela A/B do [guia de funções](FUNCOES.md). Confirmar e dispensar alertas têm prioridade. A tela Volume controla o iPhone. Ajuste o alto-falante em Tela.
+Para as demais funções, use a tabela de comandos do [guia de funções](FUNCOES.md). Confirmar e dispensar alertas têm prioridade. A tela Volume do iPhone controla o telefone. Ajuste o alto-falante em Tela e som.
 
 ## Agenda de tarefas
 
 1. No navegador local, entre no painel com o código do S3 e abra **Rotina → Tarefas**. Use horário de Brasília, UTC−3. Sem internet, ajuste em **Relógio local**. O pet inicia offline. Um corte completo de energia pode apagar a hora do sistema. Enquanto ela for inválida os dados podem ser consultados, mas os avisos por horário aguardam ajuste manual ou NTP.
 2. Preencha o título de até 40 caracteres, data inicial, hora futura, prioridade, antecedência de 0 a 120 minutos e som Florir, Gotas ou Silencioso. O visor usa texto sem acentos. Selecione os dias para repetir ou deixe todos vazios para ocorrência única. O primeiro dia válido começa na data indicada ou depois. Para alterar uma série, exclua e cadastre de novo.
-3. No S3, **Menu → Tarefas** percorre a fila com A e testa o som com B. O pré-aviso dura oito segundos. No vencimento, A adia cinco minutos e B conclui. A ocorrência seguinte conserva o horário original. Dias perdidos são pulados após concluir a pendência. A prioridade desempata horários iguais. Depois de um minuto sem resposta, a tela mostra ATRASADA. A tarefa continua pendente quando a luz apaga. O som toca uma vez por ativação do alerta, respeitando o silêncio noturno.
-4. No rosto, deslize do alto para baixo. A central exibe três itens por vez. **Mais** avança, **Feitas** abre o histórico e **Ajustes** abre Tela. O primeiro resumo do dia após o fim do período noturno mostra a quantidade pendente até hoje e a primeira tarefa. O resumo só aparece no rosto com o relógio ajustado.
+3. No S3, **Menu → Tarefas** permite avançar com **Próxima** e ouvir a melodia com **Som**. O pré-aviso dura oito segundos. No vencimento, **Adiar** dá mais cinco minutos e **Feito** conclui. A ocorrência seguinte conserva o horário original. Dias perdidos são pulados após concluir a pendência. A prioridade desempata horários iguais. Depois de um minuto sem resposta, a tela mostra ATRASADA. A tarefa continua pendente quando a luz apaga. O som toca uma vez por ativação do alerta, respeitando o silêncio noturno.
+4. No rosto, deslize do alto para baixo. A central exibe três itens por vez. **Mais** avança, **Feitas** abre o histórico e **Ajustes** abre Tela e som. O primeiro resumo do dia após o fim do período noturno mostra a quantidade pendente até hoje e a primeira tarefa. O resumo só aparece no rosto com o relógio ajustado.
 
 A memória local conserva 12 tarefas, as 10 conclusões mais recentes, as preferências de tela e som e o último identificador remoto. Elas ficam fora do arquivo de backup do pet. Evite apagar a flash ao atualizar. Uma agenda antiga de oito itens é migrada na primeira inicialização. Veja [Agenda na VPS](api/AGENDA.md) para cadastro remoto e histórico maior.
 
 ## Brilho e energia
 
-Em **Menu → Tela**, arraste o brilho de 10% a 100% e o volume do S3 de 0 a 100%. Os ajustes são gravados ao soltar. Toque no prazo para alternar 30, 60, 120 e 300 segundos. O tema muda as cores do menu, da central e dos controles rápidos. A paleta do pet é independente. O modo noturno usa os horários de dormir e acordar do painel Pet, limita a luz e silencia inclusive os alarmes.
+Em **Menu → Tela e som**, arraste o brilho de 10% a 100% e o volume do S3 de 0 a 100%. Os ajustes são gravados ao soltar. Toque no prazo para alternar 30, 60, 120 e 300 segundos. O tema muda as cores do menu, da central e dos controles rápidos. A paleta do pet é independente. O modo noturno usa os horários de dormir e acordar do painel Pet, limita a luz e silencia inclusive os alarmes.
 
 | Tempo padrão sem toque | Comportamento |
 |---|---|
@@ -85,10 +85,10 @@ Prazos menores antecipam o apagamento e podem pular o relógio. A redução de b
 | Preto aparece branco, rosa aparece verde | Confirme a placa e a versão do sketch. O painel IPS usa `invertDisplay(true)` e rotação 1. A cor do LED é calculada separadamente |
 | Touch 0x38 FALHA | Confira o modelo capacitivo, SDA 16, SCL 15 e RST 18. Abra o monitor serial a 115200. O firmware tenta novamente, sem exigir o identificador específico da biblioteca FT6206 |
 | Touch responde em outra posição | No menu, teste as duas colunas e as setas inferiores. A transformação da leitura é `x = y_bruto` e `y = 239 - x_bruto` com limitação às bordas |
-| Sem rede depois de gravar | Confira se há um Private.h antigo, se o SSID é de 2,4 GHz e se não manteve B pressionado ao iniciar. Em Menu → Painel, confira o IP |
+| Sem rede depois de gravar | Confira se há um Private.h antigo, se o SSID é de 2,4 GHz e se não tocou na segunda área lateral ao iniciar. Em Menu → Painel WiFi, confira o IP |
 | Telefone não abre o painel | Conecte os dois à mesma rede. Digite o IP com http:// e o código de dez dígitos mostrado. Ele muda ao reiniciar |
-| Temperatura em traços | Aguarde Wi-Fi, relógio e primeira consulta. O indicador expira em 30 minutos. Abra Clima e toque B para atualizar |
-| Sem som | Confira ES8311 em 0x18 no monitor serial. Teste o carinho e o temporizador. O menu Volume atua sobre o iPhone |
+| Temperatura em traços | Aguarde Wi-Fi, relógio e primeira consulta. O indicador expira em 30 minutos. Abra Clima e toque em **Atualizar** |
+| Sem som | Confira ES8311 em 0x18 no monitor serial. Teste o carinho e o temporizador. O menu Volume do iPhone atua sobre o telefone |
 | Não desperta por toque | Confira se entrou em Hibernar ou Desligar. Só o apagamento automático mantém o touch em funcionamento |
 
 ## Ligações usadas
