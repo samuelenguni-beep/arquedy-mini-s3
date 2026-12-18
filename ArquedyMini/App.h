@@ -16,6 +16,10 @@
 #include <atomic>
 #include <esp_sleep.h>
 #include <driver/gpio.h>
+#include <sys/time.h>
+#if ARQ_TOUCH
+#include <driver/rtc_io.h>
+#endif
 #include <esp_sntp.h>
 #endif
 #include "Face.h"
@@ -577,12 +581,20 @@ void draw(Tick n){
       case HIBERNATE:
         snprintf(b,sizeof b,"%u min",naps[cursor]);textLine(b,28,white,2);
         textLine("Tempo: mudar duracao",51);textLine("Desligar: confirmar",65);
+#if ARQ_TOUCH
+        textLine("Acorda p/ alarme",80,gold);
+#else
         textLine("Alarmes pausados",80,gold);
+#endif
         textLine("3s: hibernar",96,cyan);break;
       case POWER_OFF:
         textLine("Salvar e parar?",32,white);
         textLine("Cancelar para voltar",54);textLine("Segure 3s e solte",72,cyan);
+#if ARQ_TOUCH
+        textLine("Liga ao conectar USB",90,gold);break;
+#else
         textLine("Aguarde SALVO",90,gold);break;
+#endif
       case VOL:textLine("Menos      Mais",48,cyan);textLine("Volume do iPhone",75);break;
       case DAILY:
         snprintf(b,sizeof b,"Pontos %d/12",extra.weekPoints);textLine(b,29);
@@ -749,6 +761,7 @@ void draw(Tick n){
 }
 inline void appBegin(){
   using namespace ui;
+  wakeGate(); // may go back to deep sleep before any peripheral starts
 #if ARQ_TOUCH
   boardBegin();
 #else
@@ -969,7 +982,7 @@ inline void appTick(){
   if(clearing && n-lastInput>12000)clearing=false;
   if(page==MENU && n-lastInput>=30000)page=FACE;
 #if ARQ_TOUCH
-  if(!finger.light){delay(n-finger.last>=900000?45:20);return;}
+  if(!finger.light){conserve(n);doze(n,n-finger.last>=900000?45:20);return;}
   if(!finger.down && !taskDue && !assist.pending && phone::pin<0 && page==FACE &&
      finger.automatic && n-finger.last>=30000 && n-lastFrame<170){delay(6);return;}
 #endif
