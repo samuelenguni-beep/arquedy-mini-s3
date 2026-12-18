@@ -13,7 +13,7 @@ Use a versão com FT6336G capacitivo. A seleção do ESP32-S3 ativa este conjunt
 
 O caminho recomendado é copiar [Private.h.example](ArquedyMini/Private.h.example) para **ArquedyMini/Private.h** e editar a cópia na IDE. Esse arquivo fica fora do Git. Se preferir preencher a configuração diretamente, use a alternativa abaixo.
 
-Abra a aba **Config.h** na IDE e preencha as aspas de `ARQ_SSID` e `ARQ_PASSWORD` com uma rede de 2,4 GHz. Grave o sketch por USB. O ícone Wi-Fi aparece na barra superior e **Menu → Painel** mostra o IP quando conectado.
+Abra a aba **Config.h** na IDE e preencha as aspas de `ARQ_SSID` e `ARQ_PASSWORD` com uma rede de 2,4 GHz. Grave o sketch por USB. O ícone Wi-Fi aparece na barra superior e **Menu → Painel WiFi** mostra o IP quando conectado.
 
 Se já tiver o **Private.h** do C3, copie-o para a pasta do sketch antes de abrir a IDE. Nesse caso edite apenas o Private.h, que substitui o bloco de credenciais do Config.h. Também é possível fazer uma cópia de **Private.h.example** com esse nome. Guarde os dados apenas localmente. Não publique o Config.h preenchido nem o binário personalizado.
 
@@ -23,42 +23,59 @@ Para usar a VPS, habilite também `ARQ_API_URL` e `ARQ_API_TOKEN` no mesmo arqui
 
 ## Controles
 
-O desenho ocupa 240 × 240 pixels. Na faixa de 80 pixels à direita ficam, de cima para baixo, A, B, Início e Cores. Os dois primeiros mostram nomes de ações no rosto, no menu, nas confirmações e nos avisos. Os comandos são executados ao soltar.
+Menu, central, Tela e som e relógio de repouso usam 320 × 240. No rosto e nas telas internas, o quadro ocupa 240 × 240 pixels. A faixa lateral mostra as ações disponíveis. Os textos menores explicam o que acontece ao segurar e soltar. Alertas e confirmações substituem os atalhos enquanto aguardam resposta.
 
 | Onde | Gesto | Ação |
 |---|---|---|
 | Aba PET | Toque no rosto ou em Afeto | Carinho |
 | Rosto | Segure o rosto por 1 s / 3 s | Relógio / Energia |
-| Tela inicial | Toque em PET, FOCO ou STATUS | Mostra o resumo da aba. Toque no quadro ou em Abrir para entrar em Foco ou Status |
+| Tela inicial | Toque em PET, FOCO ou STATUS | Mostra o resumo da aba. Toque no quadro ou no controle lateral **Foco** ou **Status** |
 | Tela inicial | Deslize na horizontal ou toque em Abas | Alterna entre as quatro abas |
 | Tela inicial | Toque em MENU | Abre a lista |
-| Menu | Deslize para cima ou para baixo | Próxima opção ou anterior |
-| Menu | Toque em uma das cinco linhas | Abre a opção tocada |
-| Jogos e demais telas | Metade esquerda / direita do quadro | A / B, inclusive comandos longos |
+| Menu | Deslize ou use as setas | Troca a página da grade |
+| Menu | Toque em um ícone | Abre a opção tocada |
+| Jogos e demais telas | Metade esquerda / direita do quadro | Primeira / segunda ação lateral, inclusive comandos longos |
 | Barra lateral | Início / Cores | Voltar ao rosto / abrir a paleta |
-| Energia | Segure B por 1 s e solte antes de 3 s | Ativa ou desativa o brilho automático e salva a preferência |
-| Sistema | Observe Mic e fale perto da placa | Mostra o pico local da entrada, sem gravar arquivos nem enviar áudio |
-| Inicialização | Mantenha o dedo na segunda área lateral (B) durante a inicialização do touch | Atalho de Bluetooth sem Wi-Fi |
+| Energia | Segure **Mesa** ou **Portátil** por 1 s e solte antes de 3 s | Ativa ou desativa o brilho automático e salva a preferência |
+| Sistema | Observe BAT | Tensão no terminal de bateria |
+| Inicialização | Mantenha o dedo na segunda área lateral durante a inicialização do touch | Atalho de Bluetooth sem Wi-Fi |
 
-Para as demais funções, use a tabela A/B do [guia de funções](FUNCOES.md). Confirmar e dispensar alertas têm prioridade. A tela Volume controla o iPhone. Os sons locais têm volume fixo.
+Para as demais funções, use a tabela de comandos do [guia de funções](FUNCOES.md). Confirmar e dispensar alertas têm prioridade. A tela Volume do iPhone controla o telefone. Ajuste o alto-falante em Tela e som.
+
+## Agenda de tarefas
+
+1. No navegador local, entre no painel com o código do S3 e abra **Rotina → Tarefas**. Use horário de Brasília, UTC−3. Sem internet, ajuste em **Relógio local**. O pet inicia offline. Um corte completo de energia pode apagar a hora do sistema. Enquanto ela for inválida os dados podem ser consultados, mas os avisos por horário aguardam ajuste manual ou NTP.
+2. Preencha o título de até 40 caracteres, data inicial, hora futura, prioridade, antecedência de 0 a 120 minutos e som Florir, Gotas ou Silencioso. O visor usa texto sem acentos. Selecione os dias para repetir ou deixe todos vazios para ocorrência única. O primeiro dia válido começa na data indicada ou depois. Para alterar uma série, exclua e cadastre de novo.
+3. No S3, **Menu → Tarefas** permite avançar com **Próxima** e ouvir a melodia com **Som**. O pré-aviso dura oito segundos. No vencimento, **Adiar** dá mais cinco minutos e **Feito** conclui. A ocorrência seguinte conserva o horário original. Dias perdidos são pulados após concluir a pendência. A prioridade desempata horários iguais. Depois de um minuto sem resposta, a tela mostra ATRASADA. A tarefa continua pendente quando a luz apaga. O som toca uma vez por ativação do alerta, respeitando o silêncio noturno.
+4. No rosto, deslize do alto para baixo. A central exibe três itens por vez. **Mais** avança, **Feitas** abre o histórico e **Ajustes** abre Tela e som. O primeiro resumo do dia após o fim do período noturno mostra a quantidade pendente até hoje e a primeira tarefa. O resumo só aparece no rosto com o relógio ajustado.
+
+A memória local conserva 12 tarefas, as 10 conclusões mais recentes, as preferências de tela e som e o último identificador remoto. Elas ficam fora do arquivo de backup do pet. Evite apagar a flash ao atualizar. Uma agenda antiga de oito itens é migrada na primeira inicialização. Veja [Agenda na VPS](api/AGENDA.md) para cadastro remoto e histórico maior.
 
 ## Brilho e energia
 
-| Tempo sem toque | PWM no GPIO 45 | Comportamento |
-|---|---|---|
-| Até 59 s | 255 | Brilho normal |
-| De 60 a 119 s | 128 | Metade do ciclo ativo |
-| A partir de 120 s | 0 | Luz de fundo e RGB apagados. O pet e os contadores continuam ativos |
-| Primeiro toque com a tela apagada | 255 | Apenas desperta. Solte e toque novamente para executar uma ação |
+Em **Menu → Tela e som**, arraste o brilho de 10% a 100% e o volume do S3 de 0 a 100%. Os ajustes são gravados ao soltar. Toque no prazo para alternar 30, 60, 120 e 300 segundos. O tema muda as cores do menu, da central e dos controles rápidos. A paleta do pet é independente. O modo noturno usa os horários de dormir e acordar do painel Pet, limita a luz e silencia inclusive os alarmes.
 
-Em **Energia**, o comando B de 1 s grava a preferência de brilho automático. **Hibernar** coloca a placa em sono profundo pelo período selecionado. Nesse estado, o toque não desperta o S3 e os alarmes podem ser perdidos.
+| Tempo padrão sem toque | Comportamento |
+|---|---|
+| 30 s | O pet relaxa e a animação desacelera |
+| 60 s | O brilho cai gradualmente à metade |
+| 3 min | No rosto sem foco ativo, aparece o relógio minimalista e o LED apaga |
+| 5 min | A luz apaga e o desenho para. O primeiro toque apenas desperta |
+| 15 min | Com a tela apagada, a pausa do loop aumenta para 45 ms |
+
+Prazos menores antecipam o apagamento e podem pular o relógio. A redução de brilho começa na metade do prazo ou após 60 segundos, o que vier primeiro. A configuração anterior de 120 s é preservada. O modo Portátil mantém a política de repouso de rede. O sono profundo continua manual. Não há lembretes durante a hibernação. Tarefas vencidas retornam quando o S3 acorda com hora válida.
+
+**Bateria** — Tela e Sistema mostram a tensão do terminal BAT e, após três minutos, uma tendência para variações maiores que 35 mV. O [manual da LCDWIKI](https://www.lcdwiki.com/res/ES3C28P/2.8inch_IPS_ESP32-S3_ES3C28P_ES3N28P_User_Manual.pdf) descreve o divisor 2:1. O [esquema](https://www.lcdwiki.com/res/ES3C28P/2.8inch_ESP32-S3_Display_Schematic.pdf) não fornece ao firmware um sinal de carga do TP4054. A leitura não confirma presença de bateria, percentual ou carregamento. Com USB e sem bateria, o terminal também pode apresentar tensão.
 
 ## Teste na placa
 
+- Selecione 40% e 30 s. Confira a redução após 15 s e o apagamento após 30 s. Verifique se o primeiro toque só acorda e se os valores persistem ao reiniciar.
+- Agende duas tarefas para o mesmo minuto com sons diferentes. Deixe a tela apagar. Adie a primeira, conclua a segunda e confira o retorno da primeira após cinco minutos.
+
 - Na partida, confira as faixas vermelha, verde, azul, branca e preta, nessa ordem. A indicação Touch 0x38 OK confirma comunicação I²C. A leitura direta por Wire dispensa a biblioteca FT6206. Em caso de falha, o firmware tenta novamente a cada cinco segundos.
-- Confira a orientação em paisagem. Toque em Menu e abra uma opção acima e outra abaixo da seleção. Teste Início e Cores. Ao mudar a paleta, confira se o LED acompanha os olhos.
-- Deixe o aparelho sem toque. Com a opção automática ligada por padrão, o PWM muda de 255 para 128 após 60 s e para zero após 120 s. O LED apaga junto. O primeiro toque com a tela apagada só desperta. Confira se o cronômetro continuou contando. A hibernação manual é separada e usa o tempo escolhido para acordar.
-- Confira o som inicial, o carinho e o aviso do temporizador. Em Sistema, observe a variação do microfone. Se faltar som, consulte o monitor serial a 115200 e confirme a polaridade de AUDIO_EN da sua revisão. Foi usada a indicação LOW para tocar e HIGH para silenciar.
+- Confira a orientação em paisagem. Toque em Menu e teste as duas colunas e as setas. Teste Início e Cores. Ao mudar a paleta, confira se o LED acompanha os olhos.
+- Deixe o aparelho sem toque. Com a opção automática ligada por padrão, o PWM muda de 255 para 128 após 60 s e para zero após 300 s. O LED apaga aos 180 s. O primeiro toque com a tela apagada só desperta. Confira se o cronômetro continuou contando. A hibernação manual é separada e usa o tempo escolhido para acordar.
+- Confira o som inicial, o carinho e o aviso do temporizador. Em Sistema, confira BAT. Se faltar som, consulte o monitor serial a 115200 e confirme a polaridade de AUDIO_EN da sua revisão. Foi usada a indicação LOW para tocar e HIGH para silenciar.
 - Falha de touch em 0x38 ou falha de áudio em 0x18 aparece no diagnóstico de inicialização. A ausência de áudio não interrompe a interface.
 
 ## Diagnóstico rápido
@@ -67,11 +84,11 @@ Em **Energia**, o comando B de 1 s grava a preferência de brilho automático. *
 |---|---|
 | Preto aparece branco, rosa aparece verde | Confirme a placa e a versão do sketch. O painel IPS usa `invertDisplay(true)` e rotação 1. A cor do LED é calculada separadamente |
 | Touch 0x38 FALHA | Confira o modelo capacitivo, SDA 16, SCL 15 e RST 18. Abra o monitor serial a 115200. O firmware tenta novamente, sem exigir o identificador específico da biblioteca FT6206 |
-| Touch responde em outra posição | No menu, toque nas linhas superior e inferior e nos controles laterais. A transformação da leitura é `x = y_bruto` e `y = 239 - x_bruto` com limitação às bordas |
-| Sem rede depois de gravar | Confira se há um Private.h antigo, se o SSID é de 2,4 GHz e se não manteve B pressionado ao iniciar. Em Menu → Painel, confira o IP |
+| Touch responde em outra posição | No menu, teste as duas colunas e as setas inferiores. A transformação da leitura é `x = y_bruto` e `y = 239 - x_bruto` com limitação às bordas |
+| Sem rede depois de gravar | Confira se há um Private.h antigo, se o SSID é de 2,4 GHz e se não tocou na segunda área lateral ao iniciar. Em Menu → Painel WiFi, confira o IP |
 | Telefone não abre o painel | Conecte os dois à mesma rede. Digite o IP com http:// e o código de dez dígitos mostrado. Ele muda ao reiniciar |
-| Temperatura em traços | Aguarde Wi-Fi, relógio e primeira consulta. O indicador expira em 30 minutos. Abra Clima e toque B para atualizar |
-| Sem som | Confira ES8311 em 0x18 no monitor serial. Teste o carinho e o temporizador. O menu Volume atua sobre o iPhone |
+| Temperatura em traços | Aguarde Wi-Fi, relógio e primeira consulta. O indicador expira em 30 minutos. Abra Clima e toque em **Atualizar** |
+| Sem som | Confira ES8311 em 0x18 no monitor serial. Teste o carinho e o temporizador. O menu Volume do iPhone atua sobre o telefone |
 | Não desperta por toque | Confira se entrou em Hibernar ou Desligar. Só o apagamento automático mantém o touch em funcionamento |
 
 ## Ligações usadas
@@ -82,9 +99,10 @@ Em **Energia**, o comando B de 1 s grava a preferência de brilho automático. *
 | Luz de fundo | 45, PWM ativo alto |
 | FT6336G e ES8311 | SDA 16, SCL 15. Touch INT 17 e RST 18 |
 | WS2812 | 42, brilho limitado a 60/255 por canal |
-| I2S estéreo, 16 bits, 22050 Hz | MCLK 4, BCLK 5, LRCK 7, DOUT 8 e DIN 6 |
+| I2S estéreo, 16 bits, 22050 Hz | MCLK 4, BCLK 5, LRCK 7, DOUT 8. DIN desativado |
 | Amplificador 8002E | 1 |
+| BAT_ADC | 9, divisor 2:1 |
 
-O WS2812 usa a cor RGB565 dos olhos convertida para três canais. A paleta dinâmica muda com o humor. O áudio usa a tarefa MiniSom no núcleo 0 e blocos de até 256 quadros. O microfone serve para exibir o nível em Sistema. A função não faz reconhecimento de voz.
+O WS2812 usa a cor RGB565 dos olhos convertida para três canais. A paleta dinâmica muda com o humor. O áudio usa a tarefa MiniSom no núcleo 0 e blocos de até 256 quadros. O firmware usa somente a saída de áudio.
 
 Os testes locais rodam com `python TestesPC/testar.py`. A compilação USB está em [GitHub Actions](https://github.com/samuelenguni-beep/arquedy-mini-s3/actions/workflows/mini-s3.yml). Os testes de software não verificam a orientação real do painel nem os níveis elétricos.

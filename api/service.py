@@ -1,5 +1,6 @@
 """One process, one background loop per feed. HTTP reads only snapshots."""
 import hmac
+import agenda
 import json
 import logging
 import os
@@ -57,6 +58,8 @@ TOKEN = os.getenv("API_TOKEN", "")
 
 def application(env, start_response):
     path = env["PATH_INFO"]
+    if path == "/v1/agenda" or path.startswith("/v1/agenda/"):
+        return agenda.application(env, start_response)
     status = "200 OK"
     if env["REQUEST_METHOD"] != "GET":
         status, data = "405 Method Not Allowed", {"error": "GET"}

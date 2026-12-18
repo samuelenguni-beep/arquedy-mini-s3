@@ -10,6 +10,31 @@ on:
 permissions:
   contents: read
 jobs:
+  permissao-api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Simular clone privado e testar como usuario da API
+        working-directory: api
+        run: |
+          chmod 0600 agenda.py agenda.html sources.py service.py wsgi.py
+          docker build -t arquedy-check .
+          docker run --rm --network none --read-only --tmpfs /tmp \
+            -v /data -e AGENDA_TOKEN="$(openssl rand -hex 32)" \
+            -e AGENDA_DB=/data/test.sqlite arquedy-check python -c '
+          import agenda,io,os,service,sources
+          from pathlib import Path
+          assert os.getuid()==10001 and os.getgid()==10001
+          for filename in ("agenda.py","agenda.html","service.py","sources.py","wsgi.py"):
+              assert Path(filename).read_bytes()
+          assert len(agenda.TOKEN)>=32
+          env=dict(PATH_INFO="/v1/agenda/list",REQUEST_METHOD="POST",HTTP_AUTHORIZATION="Bearer "+agenda.TOKEN,CONTENT_LENGTH="2")
+          env["wsgi.input"]=io.BytesIO(b"{}")
+          status=[]
+          agenda.application(env,lambda code,h:status.append(code))
+          assert status==["200 OK"],status'
   testes:
     runs-on: ubuntu-latest
     steps:
@@ -43,7 +68,7 @@ jobs:
         run: arduino-cli compile --fqbn esp32:esp32:esp32s3:PartitionScheme=huge_app,USBMode=hwcdc --output-dir build ArquedyMini
       - name: Verificar também o modo VPS com dados fictícios
         run: |
-          printf '%s\n' '#define ARQ_SSID "teste"' '#define ARQ_PASSWORD ""' '#define ARQ_API_URL "https://example.invalid/v1/resumo"' '#define ARQ_API_TOKEN "teste"' > ArquedyMini/Private.h
+          printf '%s\n' '#define ARQ_SSID "teste"' '#define ARQ_PASSWORD ""' '#define ARQ_API_URL "https://example.invalid/v1/resumo"' '#define ARQ_API_TOKEN "teste"' '#define ARQ_AGENDA_URL "https://example.invalid/v1/agenda/sync"' '#define ARQ_AGENDA_TOKEN "0123456789abcdef0123456789abcdef"' > ArquedyMini/Private.h
           arduino-cli compile --clean --fqbn esp32:esp32:esp32s3:PartitionScheme=huge_app,USBMode=hwcdc --output-dir build-vps ArquedyMini
       - uses: actions/upload-artifact@v4
         with:

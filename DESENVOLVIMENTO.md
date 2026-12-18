@@ -29,7 +29,10 @@ Instale antes as dependências do [guia da placa](TOUCH-S3.md). A suíte de comp
 | [BoardS3.h](ArquedyMini/BoardS3.h) e [FT6336.h](ArquedyMini/FT6336.h) | SPI, I²C, inversão IPS, PWM, WS2812, leitura e transformação de coordenadas |
 | [TouchInput.h](ArquedyMini/TouchInput.h) e [ControlsS3.h](ArquedyMini/ControlsS3.h) | Reconhecimento e cancelamento de gestos, abas, barra lateral e inatividade |
 | [Dashboard.h](ArquedyMini/Dashboard.h) e [IndexedCanvas.h](ArquedyMini/IndexedCanvas.h) | Abas, cartões e paleta compartilhada |
-| [SoundS3.h](ArquedyMini/SoundS3.h) | Codec, I²S, efeitos e medidor do microfone |
+| [SoundS3.h](ArquedyMini/SoundS3.h) | Codec e saída I²S sem captura de áudio |
+| [Surface.h](ArquedyMini/Surface.h) | Menu, central, relógio de repouso e ajustes em 320 × 240 |
+| [Agenda.h](ArquedyMini/Agenda.h) | Fila, histórico, migração e recorrência |
+| [AgendaSync.h](ArquedyMini/AgendaSync.h) | Sincronização HTTPS com fila persistente na VPS |
 | [Summary.h](ArquedyMini/Summary.h) e [api](api/README.md) | Validação do resumo da VPS e serviço opcional |
 
 ## Executar os testes no computador
@@ -68,7 +71,7 @@ Os quatro primeiros programas verificam botões, contagem de tempo, CRC, migraç
 ## Roteiro na placa
 
 - [ ] Verificar o sketch principal no Arduino IDE e anotar uso de flash e RAM. Conferir a capacidade real do módulo antes de selecionar partições.
-- [ ] Iniciar o cronômetro, voltar ao rosto, conferir o brilho aos 60 e 120 s e despertar com um toque. Verificar se a contagem continuou.
+- [ ] Iniciar o cronômetro, voltar ao rosto, conferir o brilho aos 60, 180 e 300 s com o prazo de 5 min e despertar com um toque. Verificar se a contagem continuou.
 - [ ] Confirmar que o painel abre pela rede de configuração e depois pela rede doméstica. Conferir se o código muda após reiniciar.
 - [ ] Concluir uma missão, salvar um ajuste e conferir os dados após reiniciar. Testar restauração somente com uma cópia própria e recuperável.
 - [ ] Comparar AMS, HID e ANCS. Registrar separadamente conexão, autenticação, controle e leitura de faixa.

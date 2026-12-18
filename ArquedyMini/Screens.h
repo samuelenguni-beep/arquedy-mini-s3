@@ -27,23 +27,23 @@ void gameDraw(Tick n){
   if(game.phase==Arcade::PICK){
     snprintf(b,sizeof b,"%d / 8",j+1);textLine(b,28,muted);
     textLine(hints[j],49);snprintf(b,sizeof b,"Recorde %d",extra.best[j]);textLine(b,71,gold);
-    textLine("A Prox  B Jogar",100,cyan);return;
+    textLine("Escolha e jogue",100,cyan);return;
   }
   if(game.phase==Arcade::RESULT){
     textLine(game.won?"Mandou bem!":"Quase...",75,gold);
     eyes(game.won?HAPPY:SAD,n);
     snprintf(b,sizeof b,"%s %d",game.record?"Recorde":"Pontos",game.score);
     textLine(b,89);textLine(gotPrize?"+10 XP  +2 moedas":game.won?"Boa partida":"Mais uma?",102,cyan);
-    textLine("A Jogos  B Repetir",116,muted);return;
+    textLine("Jogar novamente?",116,muted);return;
   }
   textLine(hints[j],23,muted);
   switch(j){
     case 0:
-      if(n-game.start>=game.wait){g.fillRoundRect(20,42,88,49,10,cyan);textLine("B!",57,0,2);}
+      if(n-game.start>=game.wait){g.fillRoundRect(20,42,88,49,10,cyan);textLine("Toque!",57,0,2);}
       else textLine("Espere...",55);break;
     case 1:{
       int cue=game.cue(n);
-      if(cue!=2)textLine(cue<0?"Sua vez":cue?"B":"A",51,cyan,2);
+      if(cue!=2)textLine(cue<0?"Sua vez":cue?"Direita":"Esquerda",51,cyan,2);
       snprintf(b,sizeof b,"%d / %d",game.choice,game.round);textLine(b,92);break;}
     case 2:
       g.drawFastVLine(64,40,67,muted);
@@ -59,7 +59,7 @@ void gameDraw(Tick n){
       g.fillCircle(14+(j==4?game.fish(n):game.x),63,4,white);
       snprintf(b,sizeof b,"%d / %d",j==4?game.round:game.score,j==4?3:120);textLine(b,88);break;
     case 6:
-      textLine(game.round%2?"B":"A",44,cyan,3);
+      textLine(game.round%2?"Direita":"Esquerda",44,cyan,2);
       g.fillRect(14,84,100,6,0x2104);g.fillRect(14,84,game.round*100/24,6,cyan);break;
     case 7:
       snprintf(b,sizeof b,"%d+%d=%d",game.x,game.y,game.z);textLine(b,53,white,2);

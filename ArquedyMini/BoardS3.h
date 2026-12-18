@@ -72,7 +72,7 @@ void boardBegin(){
   displaySPI.begin(12,13,11,10);
   lcd.begin(40000000);lcd.setRotation(1);
   lcd.invertDisplay(true); // IPS ILI9341V, keep rotation 1 BGR order
-  lcd.fillScreen(0);light(255);
+  lcd.fillScreen(0);light(48);
   Wire.begin(16,15,100000);
   pinMode(17,INPUT_PULLUP);pinMode(18,OUTPUT);
   touchOK=startTouch();

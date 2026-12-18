@@ -2,27 +2,33 @@
 
 [Início](README.md) · [Instalação e gestos](TOUCH-S3.md) · [Rede, dados e retomada](LEIA-ME.md)
 
-Na faixa lateral, **A** é o primeiro controle e **B** é o segundo. Os nomes mudam conforme a tela. No menu, toque diretamente na linha desejada. Em jogos e telas internas, as metades esquerda e direita do quadro também executam A e B. A tela inicial tem gestos próprios.
+Na barra lateral, leia a ação antes de tocar. O texto menor indica o comando prolongado. Por exemplo, quando o cronômetro está em pausa, tocar em **Retomar** continua a contagem e segurar esse mesmo controle por 3 segundos zera o tempo. Em telas internas, a metade esquerda também aciona o primeiro controle e a direita aciona o segundo. No rosto, deslize do topo para abrir a central.
 
 Solte o dedo para confirmar. Um toque curto dura menos de 0,9 s. Para o comando de 1 s, solte entre 0,9 s e 3 s. Para o de 3 s, segure pelo menos 3 s. Um deslocamento grande cancela o toque ou executa um gesto de navegação. Use um dedo de cada vez.
 
 | Situação | Ação |
 |---|---|
 | Voltar ao rosto | Toque em Início ou segure o primeiro controle por 1 s |
-| Escolher a paleta | Toque em Cores, use A para alternar e B para salvar |
-| Alerta de água, alarme ou temporizador | Adiar por cinco minutos com A ou dispensar com B |
-| Confirmar pareamento | A recusa e B aceita. Confira os códigos antes de aceitar |
-| Zerar o cronômetro | Pause com B e segure B por 3 s. As voltas também são apagadas |
+| Escolher a paleta | Toque em **Cores**, depois em **Mudar** e **Salvar** |
+| Alerta de água, alarme ou temporizador | **Adiar** por cinco minutos ou **Fechar** |
+| Confirmar pareamento | Confira os códigos antes de tocar em **Aceitar** ou **Recusar** |
+| Zerar o cronômetro | Toque em **Pausar** e segure **Retomar** por 3 s. As voltas também são apagadas |
+
+## Agenda e ajustes rápidos
+
+- **Menu → Tela e som** ajusta o brilho, o som do alto-falante, o prazo de espera, o tema e o modo automático. A tela Volume do iPhone controla o telefone.
+- **Menu → Tarefas** mostra a fila. Toque em **Próxima** para avançar ou **Som** para ouvir o alerta. No vencimento, escolha **Adiar** ou **Feito**. Deslize do alto do rosto e toque em **Feitas** para rever as conclusões.
+- Consulte [Agenda e energia](TOUCH-S3.md#agenda-de-tarefas) para cadastrar repetições e horários.
 
 ## Guia por tela
 
 ### Rotina e treino
 
-As contagens continuam em segundo plano ao voltar ao rosto. Para **pausar**, use B na tela da contagem.
+As contagens continuam ao voltar ao rosto. Use **Pausar** para interromper uma contagem e **Retomar** para continuar.
 
-| Tela | A curto | B curto | B segurado e solto |
+| Tela | Primeiro controle | Segundo controle | Segurar o segundo controle |
 |---|---|---|---|
-| Relógio | Menu | Menu | — |
+| Relógio | Menu | — | — |
 | Cronômetro | Marca volta enquanto conta. Pausado, abre o menu | Inicia, pausa ou retoma | 3 s com a contagem pausada zera o tempo e apaga as voltas |
 | Voltas | Percorre os últimos cinco tempos acumulados | Menu | — |
 | Foco | Menu | Inicia ou pausa. Durante a pausa automática, antecipa o próximo foco | 3 s com o foco pausado zera o tempo. Durante a pausa automática, encerra a pausa e zera o ciclo |
@@ -35,38 +41,38 @@ Para trocar a duração do foco ou do descanso, primeiro pause e zere a contagem
 
 **Configurar um alarme**
 
-1. Em **Alarmes**, toque A para escolher um dos três alarmes.
-2. Toque B para editar a hora. Use A para avançar e B para confirmar.
-3. Use A para avançar um minuto ou B por 1 s para avançar dez minutos.
-4. Toque B para salvar e ativar. Fora da edição, B por 1 s liga ou desliga o alarme selecionado.
+1. Em **Alarmes**, toque em **Próximo** para escolher um dos três alarmes.
+2. Toque em **Editar** e use **+1 h** para ajustar a hora.
+3. Toque em **Minutos**. Use **+1 min** ou segure **Salvar** por 1 s para somar dez minutos.
+4. Dê um toque curto em **Salvar** para ativar. Fora da edição, segure **Editar** por 1 s para ligar ou desligar o alarme selecionado.
 
 ### Bluetooth e música
 
-O controle de mídia atua no iPhone. Os efeitos sonoros locais saem pelo ES8311 e têm nível fixo.
+O controle de mídia atua no iPhone. Os efeitos sonoros locais saem pelo ES8311 e usam o volume de **Tela e som**.
 
 **Teste recomendado para iPhone que encontra o pet, mas dá tempo esgotado**
 
 1. Durante o diagnóstico de partida, mantenha o dedo na segunda zona da barra direita, entre 60 e 119 px de altura. Solte quando aparecer o teste sem Wi-Fi. A rede salva permanece intacta.
-2. Na tela de perfis, pressione **B de novo por 1 segundo e solte antes de 3**. Procure **Arq Avisos** em **Ajustes → Bluetooth** no iPhone. O iOS pode reapresentar o nome salvo para o mesmo rádio.
-3. Se o pet pedir comparação, confira os dois números. B aceita e A recusa. Se pedir digitação, use o número mostrado no pet. Ao retomar um vínculo válido, o código pode não aparecer.
-4. Depois de conectar, reinicie sem tocar na tela para testar o Wi-Fi junto com o Bluetooth. Em caso de falha, anote todas as linhas do diagnóstico, sem compartilhar PINs. Compare também com B curto na seleção de perfis.
+2. Na tela de perfis, pressione **iPhone por 1 segundo e solte antes de 3**. Procure **Arq Avisos** em **Ajustes → Bluetooth** no iPhone. O iOS pode reapresentar o nome salvo para o mesmo rádio.
+3. Se o pet pedir comparação, confira os dois números. Escolha **Aceitar** ou **Recusar**. Se pedir digitação, use o número mostrado no pet. Ao retomar um vínculo válido, o código pode não aparecer.
+4. Depois de conectar, reinicie sem tocar na tela para testar o Wi-Fi junto com o Bluetooth. Em caso de falha, anote todas as linhas do diagnóstico, sem compartilhar PINs. Compare também com um toque curto em **iPhone** na seleção de perfis.
 
 | Na seleção de perfis | Nome anunciado | Uso |
 |---|---|---|
-| B curto | Arquedy9 | Controle de música e informações da faixa via AMS |
-| B por 1 s | Arq Avisos | Teste ANCS com pedido de segurança ao conectar e tentativa de usar AMS |
-| A curto | Arq Som | Teclas de mídia HID, sem dados da faixa |
+| iPhone | Arquedy9 | Controle de música e informações da faixa via AMS |
+| iPhone por 1 s | Arq Avisos | Teste ANCS com pedido de segurança ao conectar e tentativa de usar AMS |
+| HID | Arq Som | Teclas de mídia HID, sem dados da faixa |
 
-No uso normal, abra **Bluetooth** no menu. Quando já estiver anunciando, A volta ao menu e B abre Música. **Sem conexão, B por 1 s retorna à seleção de perfis.** Para trocar com o telefone conectado, use o teste ao ligar. Os perfis compartilham o mesmo rádio. A opção de avisos do iPhone continua desligada por padrão. Ative-a em **Painel → Pet** para testar a assinatura de notificações e autorize no iPhone se solicitado.
+Abra **Bluetooth** no menu. Durante o anúncio, **Menu** volta à grade e **Música** abre o controle de mídia. Sem conexão, segure **Música** por 1 s para voltar à seleção de perfis. Para trocar com o telefone conectado, use o teste ao ligar. Ative os avisos em **Painel → Pet** e autorize no iPhone se solicitado.
 
 **Reconexão** — o firmware prepara o BLE antes do Wi-Fi. Se houver vínculos, anuncia o último perfil autenticado. Vínculos de versões antigas usam AMS quando ainda não há perfil salvo. O iPhone decide se reconecta. O Wi-Fi espera 8 s quando não há conexão ou aguarda a autenticação e pelo menos 6 s de conexão. Sem vínculos, escolha o perfil no menu. As consultas HTTPS têm uma pausa durante o pareamento e na tela Bluetooth. Uma operação de rede em andamento pode levar alguns segundos para sair. No modo Portátil, o BLE desliga após 3 minutos sem conexão fora da tela Bluetooth.
 
-**Apagar vínculos** — na tela de diagnóstico Bluetooth, B por 3 s abre uma confirmação. B curto apaga todos os pares do pet e A cancela. Esse procedimento é opcional. Não apaga o progresso nem a rede Wi-Fi.
+**Apagar vínculos** — Na tela de diagnóstico Bluetooth, segure **Música** por 3 s. Escolha **Apagar** para remover todos os pares ou **Cancelar** para preservá-los. O progresso e a rede Wi-Fi são mantidos.
 
-| Tela | A curto | B curto | B por 1 s |
+| Tela | Primeiro controle | Segundo controle | Segundo controle por 1 s |
 |---|---|---|---|
-| Música / iOS | Próxima faixa | Reproduz ou pausa | Faixa anterior |
-| Volume | Diminui | Aumenta | — |
+| Música do iPhone | Próxima faixa | Reproduz ou pausa | Faixa anterior |
+| Volume do iPhone | Diminui | Aumenta | — |
 
 ### Como ler o diagnóstico Bluetooth
 
@@ -83,9 +89,9 @@ No uso normal, abra **Bluetooth** no menu. Quando já estiver anunciando, A volt
 
 ### Wi-Fi e consultas
 
-| Tela | A curto | B curto |
+| Tela | Primeiro controle | Segundo controle |
 |---|---|---|
-| Painel | Menu | Executa a ação exibida na última linha. Pode ligar o Wi-Fi, criar a rede de configuração ou desligar o Wi-Fi |
+| Painel WiFi | Menu | Executa a ação exibida na última linha. Pode ligar o Wi-Fi, criar a rede de configuração ou desligar o Wi-Fi |
 | Clima | Alterna entre a leitura atual e três previsões | Atualiza a previsão |
 | São Paulo FC | Percorre próximos jogos e resultados | Atualiza a lista exibida |
 | Notícias | Passa à próxima notícia. O texto muda de página sozinho | Atualiza os destaques |
@@ -94,19 +100,19 @@ A partição **Huge APP** usada no S3 exige gravação por USB. Para preservar o
 
 ### Pet e aparência
 
-| Tela | A curto | B curto |
+| Tela | Primeiro controle | Segundo controle |
 |---|---|---|
-| Meu pet, Conquistas, Diário e Expressões | Próxima página ou item | Menu |
-| Cor dos olhos e Tamanho | Altera a aparência | Salva e volta ao rosto |
+| Status do pet, Conquistas, Diário e Expressões | Próxima página ou item | Menu |
+| Cor dos olhos e Tamanho dos olhos | Altera a aparência | Salva e volta ao rosto |
 | Acessórios | Próximo item | Compra e equipa, ou equipa se já tiver |
 | Coleção | Próximo estilo | Compra se necessário, equipa e volta ao rosto |
-| Missões, Semana e Sistema | Menu | Menu |
+| Missões, Semana e Sistema | Menu | — |
 
 ### Energia
 
-Segure B por 3 s na tela inicial para abrir Energia. Dentro de Energia, segure B por 1 s para alternar o brilho automático. A tela apagada por inatividade volta com um toque.
+Segure o rosto por 3 s para abrir Energia. Segure o controle **Mesa** ou **Portátil** por 1 s para alternar o brilho automático. Um toque curto muda o modo de energia.
 
-| Tela | A curto | B curto | B por 3 s |
+| Tela | Primeiro controle | Segundo controle | Segundo controle por 3 s |
 |---|---|---|---|
 | Energia | Abre Hibernar | Alterna entre Mesa e Portátil | — |
 | Hibernar | Escolhe 30, 60, 120, 240 ou 480 minutos | **Abre Desligar** | **Salva e hiberna** pelo tempo escolhido |
@@ -116,15 +122,15 @@ Na hibernação, o toque não acorda a placa e alarmes podem ser perdidos. Aguar
 
 ### Jogos
 
-Na seleção, **A** troca de jogo e **B** inicia. No resultado, **A** volta à lista e **B** joga de novo. Para abandonar uma partida e voltar ao rosto, segure A por 1 s e solte.
+Toque em **Próximo** para trocar de jogo e **Jogar** para iniciar. No resultado, escolha **Jogos** ou **Repetir**. Para sair, toque em **Início**.
 
 | Jogo | Como jogar |
 |---|---|
-| Reflexo | Toque B quando o sinal acender. Antecipar perde a rodada |
-| Memória | Aguarde a sequência terminar e repita os toques A e B na mesma ordem |
-| Desvio | A escolhe a esquerda e B a direita. Desvie de 12 obstáculos |
-| Pedra, papel e tesoura | A muda a escolha e B joga. Ganhe três rodadas |
-| Pesca | Toque B quando o marcador estiver na zona verde. Acerte três vezes em 15 s |
-| Equilíbrio | A corrige para a esquerda e B para a direita. Aguente 12 s sem sair dos limites |
-| Corrida | Comece com A e alterne A e B. Complete 24 toques em menos de 10 s |
-| Conta rápida | A se a conta estiver certa, B se estiver errada. Acerte seis contas |
+| Reflexo | Quando acender, toque em **Tocar** ou na metade direita. Antecipar perde a rodada |
+| Memória | Espere aparecer Sua vez. Repita a sequência de **Esquerda** e **Direita** |
+| Desvio | Toque em **Esquerda** ou **Direita** para desviar de 12 obstáculos |
+| Pedra, papel e tesoura | Use **Mudar** para escolher e **Jogar** para confirmar. Ganhe três rodadas |
+| Pesca | Toque em **Pescar** quando o marcador entrar na zona verde. Acerte três vezes em 15 s |
+| Equilíbrio | Corrija com **Esquerda** ou **Direita** durante 12 s |
+| Corrida | Comece pela esquerda e alterne os lados. Complete 24 toques em menos de 10 s |
+| Conta rápida | Toque em **Certo** ou **Errado** para avaliar cada uma das seis contas |

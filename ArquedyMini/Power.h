@@ -68,7 +68,7 @@ void present(){
 #if ARQ_TOUCH
   controls();
 #if ARQ_LED
-  rgb(faceColor);
+  rgb((finger.automatic && millis()-finger.last>=180000) || life.sleeping(hour)?0:faceColor);
 #endif
   if(!previous && ESP.getFreeHeap()>84000
 #if ARQ_WEB
@@ -108,7 +108,7 @@ bool blocked(Tick n){
 #if ARQ_WEB
   if(fetchBusy || busyWeb(n))return true;
 #endif
-  return phone::pin>=0 || assist.pending;
+  return phone::pin>=0 || assist.pending || taskDue;
 }
 void powerMessage(const char *top,const char *bottom){
   g.fillScreen(0);textLine(top,40,cyan,2);textLine(bottom,78);

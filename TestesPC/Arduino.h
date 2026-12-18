@@ -21,6 +21,12 @@ tm* localtime_r(time_t *t,tm *a){localtime_s(a,t);return a;}
 #include <string>
 int pixelsWritten=0;
 struct Preferences {
+ bool getBool(const char*,bool v){return v;}
+ unsigned getUInt(const char*,unsigned v){return v;}
+ unsigned char getUChar(const char*,unsigned char v){return v;}
+ int putBool(const char*,bool){return 1;}
+ int putUInt(const char*,unsigned){return 4;}
+ int putUChar(const char*,unsigned char){return 1;}
  std::map<std::string,std::vector<char>> store;
  std::string fail;
  bool begin(const char*,bool){return true;}
@@ -35,7 +41,7 @@ static std::string displayText;
 struct GFXcanvas16{
  GFXcanvas16(int,int){}
  uint16_t* getBuffer(){static uint16_t a[16384];return a;}
- void setTextSize(int){}void setTextColor(int){}void setCursor(int,int){}void print(const char* s){displayText+=s;displayText+="\n";}
+ void setTextSize(int){}void setTextSize(int,int){}void setTextColor(int){}void setCursor(int,int){}void print(const char* s){displayText+=s;displayText+="\n";}
  void drawRoundRect(int,int,int,int,int,int){} void drawCircle(int,int,int,int){} void fillCircle(int,int,int,int){}void drawPixel(int,int,int){}void drawFastVLine(int,int,int,int){}
  void drawLine(int,int,int,int,int){}void fillRoundRect(int,int,int,int,int,int){}
  void fillTriangle(int,int,int,int,int,int,int){}void fillScreen(int){}void fillRect(int,int,int,int,int){}void setTextWrap(bool){}

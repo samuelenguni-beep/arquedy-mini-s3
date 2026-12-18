@@ -211,7 +211,15 @@ bool download(Source id,int year){
 #endif
   return ok;
 }
+#include "AgendaSync.h"
 void worker(void* param){
+#if defined(ARQ_AGENDA_URL) && defined(ARQ_AGENDA_TOKEN)
+  if((intptr_t)param==TOTAL){
+    bool ok=cloud::exchange();
+    completed.store(interrupted()?-2:ok?1:-1);
+    vTaskDelete(nullptr);return;
+  }
+#endif
   Source id=Source((intptr_t)param);
   time_t now=time(nullptr);struct tm d={};localtime_r(&now,&d);
   int year=d.tm_year+1900;
@@ -237,6 +245,12 @@ void tick(Tick n){
     current=-1;fetchBusy=false;lastRequest=n;
     return;
   }
+#if defined(ARQ_AGENDA_URL) && defined(ARQ_AGENDA_TOKEN)
+  if(outcome && current==TOTAL){
+    cloud::accept(outcome>0);
+    current=-1;fetchBusy=false;lastRequest=n;return;
+  }
+#endif
   if(outcome && current>=0){
 #ifdef ARQ_API_URL
     publish(n,outcome>0);
@@ -276,6 +290,9 @@ void tick(Tick n){
       if(!s.attempt || n-s.attempt>=(s.failed?300000:periods[i])){id=i;break;}
     }
   }
+#endif
+#if defined(ARQ_AGENDA_URL) && defined(ARQ_AGENDA_TOKEN)
+  if(id<0 && cloud::wants(n)){cloud::prepare(n);id=TOTAL;}
 #endif
   if(id<0)return;
   manual=-1;
@@ -363,8 +380,8 @@ void drawFeed(Tick n){
   snprintf(line,sizeof line,"%s%lum",slot.failed?"Falhou / ha ":"Ha ",(unsigned long)((n-slot.at)/60000));
   const char *status=(!onlineMode && !netNap)?"WiFi desligado":!wifi&&!netNap?"Sem WiFi":
     !synced?"Aguardando hora":current==id?"Atualizando...":manual==id?"Na fila":
-    slot.valid?line:slot.failed?"Falha / B repetir":netNap?"WiFi em repouso":"Aguardando";
-  textLine(status,96,slot.failed?gold:muted);textLine("A Prox   B Atualiza",112);
+    slot.valid?line:slot.failed?"Falha. Tente de novo":netNap?"WiFi em repouso":"Aguardando";
+  textLine(status,96,slot.failed?gold:muted);textLine("Toque em Atualizar",112);
 }
 }
 #endif

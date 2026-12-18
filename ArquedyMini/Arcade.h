@@ -2,7 +2,7 @@
 #include "Core.h"
 namespace arq {
 static const char *const games[]={"Reflexo","Memoria","Desvio","Pedra papel tesoura","Pesca","Equilibrio","Corrida","Conta rapida"};
-static const char *const hints[]={"B quando acender","Repita A e B","A esq. B dir.","A muda B joga","B na zona verde","A esq. B dir.","Alterne A e B","A sim B nao"};
+static const char *const hints[]={"Direita ao acender","Repita os lados","Toque nos lados","Escolha e jogue","Direita no verde","Toque nos lados","Alterne os lados","Certo ou errado?"};
 struct Arcade {
   enum Phase { PICK,PLAY,RESULT } phase=PICK;
   int id=0,score=0,round=0,x=0,y=0,z=0,choice=0;

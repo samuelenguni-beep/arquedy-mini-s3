@@ -9,3 +9,7 @@
 // Use a mesma chave da VPS, sem o prefixo Bearer.
 // #define ARQ_API_URL "https://api.exemplo.com/v1/resumo"
 // #define ARQ_API_TOKEN "substitua-pela-chave-local"
+
+// Agenda opcional. Use uma chave exclusiva, igual a AGENDA_TOKEN.
+// #define ARQ_AGENDA_URL "https://api.exemplo.com/v1/agenda/sync"
+// #define ARQ_AGENDA_TOKEN "substitua-por-64-caracteres-hexadecimais"

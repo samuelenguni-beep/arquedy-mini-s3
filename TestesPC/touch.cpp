@@ -14,6 +14,7 @@ int main(){
   uint8_t edge[]={1,0,0,0,0};
   assert(ft6336::decode(edge,sx,sy)==ft6336::DOWN && sx==0 && sy==239);
   F f;
+  f.timeout=120;
   auto feed=[&](bool pressed,Tick t,int x=160,int y=80,int scene=0){
     return f.sample(pressed,x,y,t,scene,scene==1,scene==0);
   };
@@ -57,5 +58,10 @@ int main(){
   f.last=UINT32_MAX-100;feed(false,59900);assert(f.light==128);
   feed(false,119900);assert(f.light==0);
   f.automatic=false;feed(false,200000);assert(f.light==255);
+  f.automatic=true;f.brightness=40;f.timeout=30;f.wake(100);
+  assert(f.light==102);feed(false,15100);assert(f.light==51);
+  feed(false,30100);assert(!f.light);
+  f.wake(30200);assert(f.light==102);
+  feed(false,45200);assert(f.light==51);
   puts("OK: gestos, menu, jogos, alerta durante toque, brilho, despertar e rollover");
 }

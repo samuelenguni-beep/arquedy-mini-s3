@@ -1,31 +1,111 @@
 #pragma once
 // Included inside ui after the screen and application state declarations.
 int sceneId(){
-  return phone::pin>=0?1000+int(phone::pin):clearing?200:assist.pending?300+assist.first():int(page);
+  return phone::pin>=0?1000+int(phone::pin):clearing?200:assist.pending?300+assist.first():taskDue?400+int(agenda.revision%500):int(page);
+}
+// Labels follow the same priority as action(). Only immutable strings are cached.
+struct TouchActions {
+  const char *first,*second;
+  const char *hold="";
+};
+const char *timerAction(const Watch &w){
+  return w.running?"Pausar":w.total?"Retomar":"Iniciar";
+}
+TouchActions touchActions(){
+  if(phone::pin>=0)return phone::compare()?TouchActions{"Recusar","Aceitar"}:TouchActions{"",""};
+  if(clearing)return {"Cancelar","Apagar"};
+  if(assist.pending)return {"Adiar","Fechar"};
+  if(taskDue)return {"Adiar","Feito"};
+  switch(page){
+    case FACE:return {"Abas",tab==PET_TAB?"Afeto":tab==FOCUS_TAB?"Foco":tab==STATUS_TAB?"Status":"Menu"};
+    case MENU:return {"Proximo","Abrir"};
+    case CHRONO:return {watch.running?"Volta":"Menu",timerAction(watch),watch.running?"":"3s Zerar"};
+    case POMODORO:
+      if(pauseClock.running)return {"Menu","Pular","3s Encerrar"};
+      return {"Menu",timerAction(focus),focus.running?"":"3s Zerar"};
+    case COUNTDOWN:{
+      auto &w=assist.timer;
+      bool setup=!w.running && !w.total;
+      return {setup?"+1 min":"",timerAction(w),setup?"1s +10 min":w.running?"":"3s Zerar"};
+    }
+    case GYM:return {"+Serie",rest.running?"Pausar":rest.total?"Retomar":"Descanso",training.running?"1s Salvar":""};
+    case WATER:return {"Menu","+250ml",cfg.cups?"1s Desfazer":""};
+    case ALARM:
+      if(assist.edit==1)return {"+1 h","Minutos"};
+      if(assist.edit==2)return {"+1 min","Salvar","1s +10 min"};
+      return {"Proximo","Editar",cfg.active&(1<<assist.alarmSlot)?"1s Desligar":"1s Ligar"};
+    case LAPS:return {assist.lapCount>1?"Proxima":"","Menu"};
+    case OPTIONS:return {"Proximo","Mudar","1s Salvar"};
+    case STATUS:return {cursor==0?"Pet":cursor==1?"Perfil":"Meta","Menu"};
+    case JOURNAL:return {life.count>1?"Proximo":"","Menu"};
+    case TROPHIES:case SHOW:return {"Proxima","Menu"};
+    case STORE:return {"Proximo",life.owned&(1<<cursor)?"Equipar":"Comprar"};
+    case STYLES:return {"Proximo",extra.unlocked&(1<<cursor)?"Equipar":"Comprar"};
+    case COLORS:case SIZE_PICK:return {"Mudar","Salvar"};
+    case TASK_LIST:return {agenda.count>1?"Proxima":"",agenda.count?"Som":""};
+    case DISPLAY_PREFS:return {"Proximo","Mudar"};
+    case ENERGY:return {"Hibernar",extra.portable?"Mesa":"Portatil","1s Auto"};
+    case HIBERNATE:return {"Tempo","Desligar","3s Hibernar"};
+    case POWER_OFF:return {"Cancelar","Segure","3s Desligar"};
+    case VOL:return {"Menos","Mais"};
+    case PLAYER:return {"Proxima",phone::hid?"Play/Pausa":phone::snapshot().playing?"Pausar":"Tocar","1s Anterior"};
+    case PAIR:
+#if ARQ_BLE
+      if(!phone::enabled)return {"HID","iPhone","1s Avisos"};
+      return {"Menu","Musica",phone::linked()?"3s Apagar":"1s Perfis"};
+#else
+      return {"Menu","Menu"};
+#endif
+    case PORTAL:
+#if ARQ_WEB
+      return {"Menu",fetchBusy?"Aguarde":!onlineMode?"Ligar WiFi":!wifi&&!ap?"Criar rede":"Parar WiFi"};
+#else
+      return {"",""};
+#endif
+    case LOCAL_WEATHER:case HEADLINES:return {"Proxima","Atualizar"};
+    case FOOTBALL:return {"Proximo","Atualizar"};
+    case GAMES:{
+      if(game.phase==Arcade::PICK)return {"Proximo","Jogar"};
+      if(game.phase==Arcade::RESULT)return {"Jogos","Repetir"};
+      switch(game.id){
+        case 0:return {"","Tocar"};
+        case 3:return {"Mudar","Jogar"};
+        case 4:return {"","Pescar"};
+        case 7:return {"Certo","Errado"};
+        default:return {"Esquerda","Direita"};
+      }
+    }
+    case CLOCK:case QUESTS:case DAILY:case DIAG:return {"Menu",""};
+    default:return {"",""};
+  }
 }
 void controls(bool invalidate=false){
-  int scene=sceneId();
-  if(scene==FACE)scene=100+tab;
+  auto actions=touchActions();
+  bool modal=phone::pin>=0 || clearing || assist.pending || taskDue;
+  const char *labels[]={actions.first,actions.second,modal?"":"Inicio",modal?"":"Cores"};
   int active=finger.down && !finger.ignore && finger.x>=240?finger.y/60:-1;
-  static int oldScene=-1,oldActive=-1;
-  if(invalidate)oldScene=-1;
-  if(scene==oldScene && active==oldActive)return;
-  const char *a="A",*b="B";
-  if(phone::pin>=0 || clearing){a="Nao";b="Sim";}
-  else if(assist.pending){a="Adiar";b="Sair";}
-  else if(page==FACE){a="Abas";b=tab==PET_TAB?"Afeto":"Abrir";}
-  else if(page==MENU){a="Prox";b="Abrir";}
-  else if(page==COLORS){a="Mudar";b="Salvar";}
-  const char *labels[]={a,b,"Inicio","Cores"};
-  lcd.setTextWrap(false);lcd.setTextSize(2);
+  static const char *previousLabels[4]={},*lastHint="";
+  static int oldActive=-1;
+  lcd.setTextWrap(false);
   for(int i=0;i<4;i++){
-    if(scene==oldScene && i!=active && i!=oldActive)continue;
-    uint16_t bg=i==active?0x07ff:i<2?0x1149:0x10c4;
-    lcd.fillRoundRect(242,60*i+2,76,56,9,bg);
-    lcd.setTextColor(i==active?0:0xffff);
-    lcd.setCursor(280-6*strlen(labels[i]),22+i*60);lcd.print(labels[i]);
+    const char *label=labels[i],*hint=i==1?actions.hold:"";
+    if(!invalidate && previousLabels[i]==label && (i!=1 || lastHint==hint) &&
+       (i==active)==(i==oldActive))continue;
+    previousLabels[i]=label;
+    int y=60*i;
+    if(!*label){lcd.fillRect(242,y+2,76,56,0);continue;}
+    bool pressed=i==active;
+    uint16_t bg=pressed?0x07ff:i<2?0x1149:0x10c4;
+    lcd.fillRoundRect(242,y+2,76,56,9,bg);
+    int len=strlen(label),size=len<=6?2:1;
+    // Keep the action 16 px tall even when a long word needs narrow glyphs.
+    lcd.setTextSize(size,2);
+    lcd.setTextColor(pressed?0:0xffff);
+    lcd.setCursor(280-3*len*size,y+22-(*hint?7:0));
+    lcd.print(label);
+    if(*hint)nativeText(280-3*int(strlen(hint)),y+39,hint,pressed?0:cyan);
   }
-  oldScene=scene;oldActive=active;
+  lastHint=actions.hold;oldActive=active;
 }
 Event readFinger(Tick n){
   static Tick poll=0;
@@ -36,18 +116,34 @@ Event readFinger(Tick n){
   if(result==ft6336::ERROR || result==ft6336::CANCEL){
     // A failed transaction or second finger must never confirm a long press.
     finger.ignore=true;finger.down=false;keys.b.down=false;
-    if(!touchOK){finger.last=millis();finger.light=255;light(255);}
+    if(!touchOK){finger.wake(millis());light(finger.light);}
     return NONE;
   }
   bool pressed=result==ft6336::DOWN;
   int scene=sceneId();
   auto cmd=finger.sample(pressed,x,y,n,scene,scene==MENU,scene==FACE);
-  light(finger.light);
+  int target=finger.light;
+  if(finger.automatic && target && !pressed && n-finger.last>=60000 && finger.timeout>=120)
+    target=(finger.pwm()+1)/2;
+  if(life.sleeping(hour) && target>50 && scene!=DISPLAY_PREFS)target=50;
+  if(finger.automatic && !pressed && !finger.down && finger.light && n-finger.last+1000>=Tick(finger.timeout)*1000){
+    Tick remaining=Tick(finger.timeout)*1000-(n-finger.last);
+    target=1+(target-1)*remaining/1000;
+  }else if(target && applied>target+3 && !pressed)target=applied-3;
+  light(target);
   if(!finger.light)rgb(0);
-  if(pressed)lastInput=n;
+  if(pressed){
+    if(n-lastInput>3600000 && scene==FACE)missed=true;
+    static Tick observedAt=0;
+    if(hour>=0 && (!observedAt || n-observedAt>=900000)){
+      extra.observe(hour);moreDirty=true;observedAt=n;
+    }
+    lastInput=n;
+  }
   keys.b.down=finger.down && !finger.ignore &&
     (finger.x>=240?(finger.y>=60 && finger.y<120):(scene==FACE || (scene!=MENU && finger.x>=120)));
   keys.b.since=finger.start;
+  if(surfaceInput(scene,cmd,pressed,x,n))return NONE;
   using F=Finger;
   switch(cmd){
     case F::LEFT:case F::NEXT:return A;
