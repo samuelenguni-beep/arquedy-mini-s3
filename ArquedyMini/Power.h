@@ -1,5 +1,5 @@
 #pragma once
-// Included in namespace ui. Only explicit shutdown and hibernation write resume.
+#include "Night.h"
 constexpr unsigned naps[]={30,60,120,240,480};
 bool ending=false,parked=false;
 Watch *clocks[]={&watch,&assist.timer,&focus,&pauseClock,&training,&rest};
@@ -118,7 +118,7 @@ void powerMessage(const char *top,const char *bottom){
   fullFrame();
 #endif
 }
-void finishPower(Tick n){
+void finishPower(Tick n,time_t wakeAt=0){
   ending=false;
   if(blocked(n)){notice("Aguarde",DRY,n);return;}
   freeFrame();powerMessage("Salvando","Mantenha ligado");
@@ -127,6 +127,17 @@ void finishPower(Tick n){
     controls(true);
 #endif
     notice("ERRO! Nao desligue",SAD,millis(),9000);return;}
+#if defined(ARDUINO_ARCH_ESP32)
+  // Verifique o timer antes de desligar a rede e a tela.
+  if(wakeAt){
+    const time_t left=wakeAt-time(nullptr);
+    if(left<10 || left>86400 || esp_sleep_enable_timer_wakeup(left*1000000ULL)!=ESP_OK){
+      memory.remove("resume1");
+      notice("Erro no horario",SAD,millis(),9000);
+      return;
+    }
+  }
+#endif
   parked=true;
 #if ARQ_TOUCH
   rgb(0);digitalWrite(sound::amp,HIGH);
@@ -141,17 +152,52 @@ void finishPower(Tick n){
   for(int k=0;k<100 && phone::enabled;k++)delay(20);
 #endif
 #if defined(ARDUINO_ARCH_ESP32)
-  if(page==HIBERNATE && esp_sleep_enable_timer_wakeup(naps[cursor]*60000000ULL)==ESP_OK){
+  if(wakeAt || (page==HIBERNATE && esp_sleep_enable_timer_wakeup(naps[cursor]*60000000ULL)==ESP_OK)){
     powerMessage("Salvo","Hibernando");delay(800);
 #if ARQ_TOUCH
     light(0);lcd.sendCommand(ILI9341_DISPOFF);lcd.sendCommand(ILI9341_SLPIN);delay(130);
 #else
     lcd.enableDisplay(false);lcd.enableSleep(true);delay(130);
 #endif
+    if(wakeAt){
+      // Desconte a espera pelo Bluetooth e pelo LCD do tempo de sono.
+      const time_t left=wakeAt-time(nullptr);
+      if(left<=0 || left>86400){ESP.restart();return;}
+      esp_sleep_enable_timer_wakeup(left*1000000ULL);
+    }
     esp_deep_sleep_start();
   }
 #endif
   powerMessage("SALVO","Pode desligar");
+}
+void checkNight(Tick n){
+#if defined(ARDUINO_ARCH_ESP32)
+  static Tick checked=0;
+  static time_t retryAfter=0;
+#if ARQ_TOUCH
+  static Tick lastTouch=0;
+  if(finger.down)lastTouch=n;
+#endif
+  if(n-checked<1000)return;
+  checked=n;
+  const time_t now=time(nullptr);
+  const int seconds=nightSeconds(now);
+  if(seconds<60 || now<retryAfter || radioOnly || clearing || blocked(n) ||
+     assist.delayed || agendaError || (page==GAMES && game.phase==Arcade::PLAY) || n-lastInput<60000)return;
+#if ARQ_TOUCH
+  if(n-lastTouch<60000)return;
+#else
+  if(keys.a.raw || keys.b.raw || keys.a.down || keys.b.down)return;
+#endif
+#if ARQ_WEB
+  if(lastHttp && n-lastHttp<60000)return;
+#endif
+  for(auto *w:clocks)if(w->running)return;
+  if(agenda.count && agenda.items[0].due<=now+seconds)return;
+  if(alarmDuringNight(now,seconds,cfg.active,cfg.alarm))return;
+  retryAfter=now+300; // Limita tentativas caso a gravação falhe.
+  finishPower(n,now+seconds);
+#endif
 }
 void conserve(Tick n){
 #if ARQ_BLE

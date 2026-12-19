@@ -12,6 +12,14 @@ Este repositório é dedicado ao **S3 com touch**. Para a placa de 1,44″ com b
 
 O quadro central ocupa 240 × 240 pixels. A barra lateral de 80 pixels fica à direita. O menu, a central e os ajustes de tela usam a largura inteira.
 
+## Hibernação automática
+
+De domingo a quinta às 23h, o aparelho salva o estado e entra em sono profundo até as 5h da manhã seguinte, no horário de Brasília. Sexta e sábado à noite ficam livres. A regra funciona em Mesa e Portátil. Se o relógio ficar válido durante a madrugada, o aparelho calcula apenas o tempo restante. Sem data válida, continua ligado. Para mudar a agenda, edite a tabela `nights` em `ArquedyMini/Night.h` antes de compilar.
+
+A rotina aguarda um minuto sem interação e respeita jogos em andamento, contadores ativos, alertas, pareamento com PIN e operações de rede em andamento. Um alarme habilitado ou tarefa prevista até as 5h mantém a placa acordada até o atendimento. Com menos de um minuto restante, o aparelho fica acordado. A hibernação manual mantém os tempos anteriores e pode atravessar alertas.
+
+Apagar a tela só desliga a iluminação e reduz o trabalho de desenho. No sono profundo, o programa fica suspenso até o temporizador despertar a placa. O horário pode variar com a precisão do relógio interno e a duração da inicialização.
+
 ## Primeira gravação
 
 1. Extraia o ZIP em uma pasta nova. Se estiver atualizando a placa, exporte antes o backup pelo painel. Guarde seu arquivo local de configuração.
