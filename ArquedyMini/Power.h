@@ -22,7 +22,7 @@ struct Resume {
 bool saveAll(Tick n){
   if(!nv)return false;
   dirty=moreDirty=assist.changed=true;commit(n);
-  if(dirty || moreDirty || assist.changed || saveFailed || moreError || configError)return false;
+  if(personaDirty || personaError || dirty || moreDirty || assist.changed || saveFailed || moreError || configError)return false;
   Resume r={},check={};
   r.petSeq=state.seq;r.plusSeq=extra.seq;r.settingsSeq=cfg.seq;
   for(int i=0;i<6;i++){

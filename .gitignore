@@ -33,3 +33,8 @@ Private.h.*
 *.bak
 *.bak-*
 .cloudflared/
+
+# Memória local do serviço
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal

@@ -128,24 +128,29 @@ template<class T> bool hexIn(const String&s,unsigned&j,T&obj){
   for(size_t i=0;i<sizeof obj;i++){int a=val(s[j++]),d=val(s[j++]);if(a<0||d<0)return false;b[i]=a*16+d;}
   return obj.valid();
 }
+#include "PersonaPanel.h"
 void backup(){
   if(!guard())return;
   auto a=state;auto b=cfg;auto c=extra;
   a.crc=a.checksum();if(!b.seq)b.seq=1;b.checksum=b.sum();if(!c.seq)c.seq=1;c.crc=c.sum();
-  String t="ARQ9";t.reserve(1600);hexOut(t,a);hexOut(t,b);hexOut(t,c);reply(200,t);
+  auto d=persona;d.crc=d.sum();
+  String t="ARQ2";t.reserve(3000);hexOut(t,a);hexOut(t,b);hexOut(t,c);hexOut(t,d);reply(200,t);
 }
 void restore(){
   if(!guard())return;
   String s=http.arg("data");unsigned j=4;Save a;Settings b;Plus c;
-  if(!s.startsWith("ARQ9") || s.length()!=4+2*(sizeof a+sizeof b+sizeof c) ||
-    !hexIn(s,j,a)||!hexIn(s,j,b)||!hexIn(s,j,c) || a.life.sleepStart>23 || a.life.wake>11 ||
+  bool extended=s.startsWith("ARQ2");Persona d;
+  if((!extended && !s.startsWith("ARQ9")) || s.length()!=4+2*(sizeof a+sizeof b+sizeof c+(extended?sizeof d:0)) ||
+
+    !hexIn(s,j,a)||!hexIn(s,j,b)||!hexIn(s,j,c) || (extended && !hexIn(s,j,d)) || a.life.sleepStart>23 || a.life.wake>11 ||
     a.life.count>8 || a.life.phase>FUN || a.life.affection>3 || c.notify>1 || c.portable>1){
     reply(400,"Backup invalido");return;}
   for(auto code:a.life.log)if(code>RETURNED){reply(400,"Diario invalido");return;}
   assist.edit=0;assist.pending=0;assist.delayed=0;page=FACE;watch=Watch{};focus=Watch{};rest=Watch{};assist.timer=Watch{};pauseClock=Watch{};
+  if(extended){d.seq=persona.seq;persona=d;personaDirty=true;}
   a.seq=state.seq;b.seq=cfg.seq;c.seq=extra.seq;state=a;cfg=b;extra=c;
   dirty=assist.changed=moreDirty=true;commit(millis());
-  if(!nv||moreError||configError||saveFailed){reply(500,"Falha na memoria");return;}
+  if(!nv||personaError||moreError||configError||saveFailed){reply(500,"Falha na memoria");return;}
   reply(200,"Restaurado. Reiniciando");rebootSoon();
 }
 void otaChunk(){
@@ -199,6 +204,7 @@ void setupPortal(){
   snprintf(hotKey,sizeof hotKey,"%05u%05u",unsigned(esp_random()%100000),unsigned(esp_random()%100000));
   http.collectHeaders(fields,1);
   http.on("/",HTTP_GET,[]{lastHttp=millis();http.send_P(200,"text/html; charset=utf-8",html);});
+  http.on("/vida",HTTP_POST,personaPanel);
   http.on("/task",HTTP_POST,changeTask);
   http.on("/state",HTTP_POST,statusJson);
   http.on("/pet",HTTP_POST,[]{applyForm(false);});
