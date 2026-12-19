@@ -116,9 +116,9 @@ Segure o rosto por 3 s para abrir Energia. Segure o controle **Mesa** ou **Port�
 |---|---|---|---|
 | Energia | Abre Hibernar | Alterna entre Mesa e Portátil | — |
 | Hibernar | Escolhe 30, 60, 120, 240 ou 480 minutos | **Abre Desligar** | **Salva e hiberna** pelo tempo escolhido |
-| Desligar | Cancela e volta ao rosto | Sem ação | Salva, confere a gravação e aguarda o corte de energia |
+| Desligar | Cancela e volta ao rosto | Sem ação | Salva, confere a gravação e desliga até o USB ser conectado |
 
-Na hibernação, o toque não acorda a placa e alarmes podem ser perdidos. Aguarde o tempo escolhido ou use reset. Em Desligar, a placa continua alimentada até você cortar a energia. Se aparecer erro de gravação, mantenha o aparelho ligado.
+Na hibernação, a placa acorda no fim do tempo escolhido, 90 s antes do próximo alarme ou aviso de tarefa, ou com um toque na tela. Com um alarme a menos de dois minutos, ela não hiberna. Cronômetro, foco, temporizador e lembretes contam o tempo dormido; o pet não envelhece. Em Desligar, a tela, o toque, o som e o processador param e a placa confere a bateria a cada 20 s. Ao conectar o USB, a carga sobe a tensão e o pet liga de novo em até 20 s. Se o cabo já estava conectado, tire e conecte de novo, ou aperte RESET. Com a bateria cheia a subida pode ser pequena demais; use RESET. O LED RGB e os reguladores não têm chave e continuam alimentados. Se aparecer erro de gravação, mantenha o aparelho ligado.
 
 ### Jogos
 
