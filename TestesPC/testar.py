@@ -40,7 +40,7 @@ with tempfile.TemporaryDirectory() as tmp:
     source = sync.read_text(encoding="utf-8")
     sync.write_text(source[:source.index("bool exchange()")] + source[source.index("void accept("):], encoding="utf-8")
     shutil.copy(work / "MockBoard.h", work / "BoardS3.h")
-    for name in ("https", "radio", "power", "check", "net", "feeds", "touch", "agenda", "surface", "sync"):
+    for name in ("https", "radio", "power", "check", "net", "feeds", "touch", "agenda", "surface", "sync", "persona"):
         if shutil.which("cl"):
             cmd = ["cl", "/nologo", "/EHsc", "/std:c++17", "/I.", name + ".cpp"]
         else:

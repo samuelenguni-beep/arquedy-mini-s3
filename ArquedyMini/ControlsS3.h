@@ -115,12 +115,14 @@ Event readFinger(Tick n){
   auto result=point(x,y);
   if(result==ft6336::ERROR || result==ft6336::CANCEL){
     // A failed transaction or second finger must never confirm a long press.
+    stroke.active=portrait.tracking=false;
     finger.ignore=true;finger.down=false;keys.b.down=false;
     if(!touchOK){finger.wake(millis());light(finger.light);}
     return NONE;
   }
   bool pressed=result==ft6336::DOWN;
   int scene=sceneId();
+  bool started=!finger.down;
   auto cmd=finger.sample(pressed,x,y,n,scene,scene==MENU,scene==FACE);
   int target=finger.light;
   if(finger.automatic && target && !pressed && n-finger.last>=60000 && finger.timeout>=120)
@@ -133,7 +135,9 @@ Event readFinger(Tick n){
   light(target);
   if(!finger.light)rgb(0);
   if(pressed){
-    if(n-lastInput>3600000 && scene==FACE)missed=true;
+    if(n-lastInput>=3600000 && scene==FACE){
+      missed=true;awayHours=(n-lastInput)/3600000;returnedAt=n;
+    }
     static Tick observedAt=0;
     if(hour>=0 && (!observedAt || n-observedAt>=900000)){
       extra.observe(hour);moreDirty=true;observedAt=n;
@@ -143,7 +147,37 @@ Event readFinger(Tick n){
   keys.b.down=finger.down && !finger.ignore &&
     (finger.x>=240?(finger.y>=60 && finger.y<120):(scene==FACE || (scene!=MENU && finger.x>=120)));
   keys.b.since=finger.start;
-  if(surfaceInput(scene,cmd,pressed,x,n))return NONE;
+  if(surfaceInput(scene,cmd,pressed,x,n)){
+    stroke.active=portrait.tracking=false;return NONE;
+  }
+  bool petView=scene==FACE && tab==PET_TAB && !finger.ignore;
+  if(pressed && started && petView && x<240 && y>=30 && y<132 && visit==HOME_FACE)stroke.begin(x,y);
+  if(!petView || (pressed && (x>=240 || y>=210)))stroke.active=false;
+  portrait.tracking=stroke.active && pressed;
+  if(portrait.tracking){
+    stroke.move(x,y);portrait.gazeX=(x-120)/16;portrait.gazeY=(y-80)/19;
+  }
+  if(petView && !pressed && !finger.down){
+    if(stroke.active){
+      Mood motion=stroke.finish(finger.last-finger.start);
+      stroke.active=false;
+      if(motion!=DRY){gestureMood=motion;return B;}
+    }
+    if(cmd==Finger::RIGHT && finger.x<240 && !life.sleeping(hour)){
+      if(visit!=HOME_FACE){
+        if(visit==HOUSE && finger.y<173){
+          persona.room=(persona.room+1)%4;persona.change(CURIOSITY,1);personaDirty=true;
+        }else visit=HOME_FACE;
+        return NONE;
+      }
+      if(finger.y>=133 && finger.y<158){
+        visit=finger.x<80?HOUSE:finger.x<160?PROFILE:MAIL;
+        if(visit==MAIL && persona.unread){persona.unread=0;personaDirty=true;}
+        duration=0;return NONE;
+      }
+    }
+    if(cmd!=Finger::IDLE)visit=HOME_FACE;
+  }
   using F=Finger;
   switch(cmd){
     case F::LEFT:case F::NEXT:return A;

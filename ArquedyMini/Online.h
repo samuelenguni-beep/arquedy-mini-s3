@@ -211,8 +211,39 @@ bool download(Source id,int year){
 #endif
   return ok;
 }
+template<size_t N> bool postSnapshot(const char *url,const char *auth,const char *payload,char (&response)[N]){
+  esp_http_client_config_t opts={};
+  opts.url=url;opts.crt_bundle_attach=esp_crt_bundle_attach;
+  opts.timeout_ms=6500;opts.disable_auto_redirect=true;opts.method=HTTP_METHOD_POST;
+  auto client=esp_http_client_init(&opts);
+  if(!client)return false;
+  int len=strlen(payload);
+  bool ok=false;
+  if(esp_http_client_set_header(client,"Authorization",auth)==ESP_OK &&
+     esp_http_client_set_header(client,"Content-Type","text/plain")==ESP_OK &&
+     esp_http_client_open(client,len)==ESP_OK){
+    if(esp_http_client_write(client,payload,len)==len && esp_http_client_fetch_headers(client)>=0 &&
+       esp_http_client_get_status_code(client)==200){
+      int k=esp_http_client_read_response(client,response,sizeof response-1);
+      if(k>0 && k<int(sizeof response)-1 && esp_http_client_is_complete_data_received(client)){
+        response[k]=0;ok=true;
+      }
+    }
+    esp_http_client_close(client);
+  }
+  esp_http_client_cleanup(client);
+  return ok;
+}
 #include "AgendaSync.h"
+#include "PersonaSync.h"
 void worker(void* param){
+#if defined(ARQ_LIFE_URL) && defined(ARQ_LIFE_TOKEN)
+  if((intptr_t)param==TOTAL+1){
+    bool ok=postSnapshot(ARQ_LIFE_URL,"Bearer " ARQ_LIFE_TOKEN,letters::payload,letters::response);
+    completed.store(interrupted()?-2:ok?1:-1);
+    vTaskDelete(nullptr);return;
+  }
+#endif
 #if defined(ARQ_AGENDA_URL) && defined(ARQ_AGENDA_TOKEN)
   if((intptr_t)param==TOTAL){
     bool ok=cloud::exchange();
@@ -248,6 +279,12 @@ void tick(Tick n){
 #if defined(ARQ_AGENDA_URL) && defined(ARQ_AGENDA_TOKEN)
   if(outcome && current==TOTAL){
     cloud::accept(outcome>0);
+    current=-1;fetchBusy=false;lastRequest=n;return;
+  }
+#endif
+#if defined(ARQ_LIFE_URL) && defined(ARQ_LIFE_TOKEN)
+  if(outcome && current==TOTAL+1){
+    letters::accept(outcome>0,n);
     current=-1;fetchBusy=false;lastRequest=n;return;
   }
 #endif
@@ -293,6 +330,9 @@ void tick(Tick n){
 #endif
 #if defined(ARQ_AGENDA_URL) && defined(ARQ_AGENDA_TOKEN)
   if(id<0 && cloud::wants(n)){cloud::prepare(n);id=TOTAL;}
+#endif
+#if defined(ARQ_LIFE_URL) && defined(ARQ_LIFE_TOKEN)
+  if(id<0 && letters::wants(n)){letters::prepare(n);id=TOTAL+1;}
 #endif
   if(id<0)return;
   manual=-1;

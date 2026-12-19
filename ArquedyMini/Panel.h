@@ -7,7 +7,7 @@ header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{j
 input,select,button{border:1px solid #385572;border-radius:12px;color:#fff;background:#0c1929;font:inherit;padding:11px;min-width:0}input,select{width:100%;margin:6px 0 13px}button{background:#56ebcb;color:#06221f;font-weight:700;cursor:pointer}nav button,.soft{background:#172c44;color:#c3dfeb;font-size:14px}button.on{color:#061820;background:#56ebcb}b,strong{color:#66f5d3}.row>*{flex:1}label{display:block}#toast{position:fixed;bottom:10px;left:5%;right:5%;text-align:center;padding:10px;border-radius:14px;background:#064a49;z-index:3}#toast:empty{display:none}.face{display:flex;justify-content:center;align-items:center;width:85px;height:70px;background:#06131f;border-radius:18px;gap:13px;position:relative}.face i{width:12px;height:18px;background:#54efed;border-radius:8px}.face:after{content:"";position:absolute;top:47px;width:13px;height:5px;border-bottom:2px solid cyan;border-radius:100%}
 table{width:100%;font-size:13px;text-align:center}td,th{padding:6px 1px;border-bottom:1px solid #29415a}#month{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:6px}#month span{padding:6px 0}#month .today{background:#2b5861;border-radius:9px}a{color:#76e2ff}
 </style>
-<header><h1>Arquedy <b>Mini</b></h1><small>PAINEL LOCAL · 0.9</small></header>
+<header><h1>Arquedy <b>Mini</b></h1><small>PAINEL LOCAL · VIDA</small></header>
 <section id="login"><h2>Conectar ao pet</h2><p>Abra Painel no dispositivo e digite o código exibido.</p><input id="key" type="password" inputmode="numeric" maxlength="10" placeholder="Código do painel"><button id="enter">Entrar</button></section>
 <main hidden><nav></nav>
 <div data-tab="Hoje"><section><div class="row"><div style="flex:none" class="face"><i></i><i></i></div><div><h2 id="title"></h2><div id="level"></div></div></div><p id="summary"></p><button id="refresh" class="soft">Atualizar</button></section>
@@ -32,8 +32,13 @@ table{width:100%;font-size:13px;text-align:center}td,th{padding:6px 1px;border-b
 <button>Agendar tarefa</button></form>
 <p>O visor mostra o texto sem acentos. Cada aviso toca uma vez.</p>
 <div id="taskList"></div><h2>Últimas conclusões</h2><div id="finished"></div></section><section><h2>Metas e horários</h2><form id="routine"><label>Foco diário em minutos<input type="number" name="goal" min="1" max="600"></label><label>Pomodoro<select name="auto"><option>Um ciclo</option><option>Automático com pausas</option></select></label><label>Copos de 250 ml<input name="cups" min="1" max="20" type="number"></label><label>Lembrete de água<select name="water"><option>Desligado</option><option>30 min</option><option>60 min</option><option>90 min</option><option>120 min</option></select></label><div id="alarms"></div><button>Salvar rotina</button></form></section><section><h2>Relógio local</h2><input type="datetime-local" id="date"><button id="clock">Ajustar sem NTP</button><p>UTC−3. A próxima sincronização de rede pode substituir o horário manual.</p><div id="month"></div></section></div>
+<div data-tab="Vida" hidden>
+<section><h2>Personalidade</h2><table><thead><tr><th>Traço</th><th>DNA</th><th>Atual</th></tr></thead><tbody id="traits"></tbody></table><p id="emotions"></p><p id="season"></p></section>
+<section><h2>Carta do dia</h2><p id="mail"></p><p id="best"></p></section>
+<section><h2>Minhas regras</h2><p>Uma reação por regra ao dia. Respeita sono, foco e alarmes. CPU e MQTT exigem a VPS configurada.</p><form id="rules"><div id="slots"></div><button>Salvar regras</button></form></section>
+<section><h2>Saúde do dispositivo</h2><p id="metrics"></p></section></div>
 <div data-tab="Dados" hidden><section><h2>Atividade • últimos 30 dias</h2><table><thead><tr><th>Data</th><th>Foco</th><th>Séries</th><th>Vitórias</th><th>Copos</th></tr></thead><tbody id="days"></tbody></table><h2 style="margin-top:20px">Treinos recentes</h2><table><tbody id="workouts"></tbody></table><p id="records"></p></section>
-<section><h2>Backup</h2><p>Arquivo de progresso 0.9, sem dados de Wi-Fi. A restauração substitui o progresso e reinicia o pet.</p><button id="save">Baixar cópia</button><input id="file" type="file" accept=".arq"><button id="restore" class="soft">Restaurar cópia</button></section></div>
+<section><h2>Backup</h2><p>Arquivo de progresso e personalidade, sem dados de Wi-Fi. A restauração substitui o progresso e reinicia o pet.</p><button id="save">Baixar cópia</button><input id="file" type="file" accept=".arq"><button id="restore" class="soft">Restaurar cópia</button></section></div>
 <div data-tab="Sistema" hidden><section><h2>Diagnóstico</h2><p id="diag"></p></section><section><h2>Rede Wi-Fi</h2><p>Use somente em rede privada de confiança. A conexão local usa HTTP.</p><form id="net"><input name="ssid" maxlength="32" placeholder="Rede 2,4 GHz" required><input type="password" name="pass" minlength="8" maxlength="63" autocomplete="new-password" placeholder="Senha" required><button>Salvar e reiniciar</button></form></section>
 <section id="ota"><h2>Atualização</h2><p id="otaInfo"></p><input type="file" id="bin" accept=".bin"><button id="flash">Enviar firmware</button></section></div></main>
 <div id="toast"></div>
@@ -80,12 +85,50 @@ $('newTask').onsubmit=async e=>{
  toast(await api('task',{revision,title,when:$('taskWhen').value,tune:$('taskTune').selectedIndex,priority:$('priority').selectedIndex,lead:$('lead').value,days:[...document.querySelectorAll('#week :checked')].reduce((mask,c)=>mask|Number(c.value),0)}));
  $('newTask').reset();await refresh(false)
 };
+const triggers=['Desligada','Na hora','Sexta a partir de','Tarefas feitas','Horas sem interação','Temperatura externa ≥ °C','Sinal MQTT','CPU da VPS ≥ %','São Paulo venceu hoje'];
+const effects=['Comemorar com som','Preocupação','Sono','Risada com som','Carinho'];
+const limits=[[0,0],[0,23],[0,23],[1,12],[1,24],[0,60],[0,0],[1,100],[0,0]];
+function renderRules(rows){
+ $('slots').replaceChildren();
+ rows.forEach(([t,v,e],i)=>{
+  const block=document.createElement('article');
+  function field(label,name,options,value){
+   const el=document.createElement(options?'select':'input'),l=document.createElement('label');
+   l.textContent=label;el.name=name+i;
+   if(options)options.forEach((s,j)=>el.add(new Option(s,j)));
+   else {el.type='number';el.required=true}
+   el.value=value;l.append(el);block.append(l);return el
+  }
+  const trigger=field('Quando','t',triggers,t),val=field('Valor','v',null,v);
+  field('Reação','e',effects,e);
+  function range(){
+   const [lo,hi]=limits[trigger.value];val.min=lo;val.max=hi;
+   val.value=Math.min(hi,Math.max(lo,Number(val.value)));val.parentNode.hidden=hi===0
+  }
+  trigger.onchange=range;range();$('slots').append(block)
+ })
+}
+async function readLife(){
+ const p=JSON.parse(await api('vida'));
+ const names=['Curiosidade','Paciência','Sociabilidade','Brincadeira','Sensibilidade'];
+ table('traits',p.traits.map((r,i)=>[names[i],...r]));
+ const [a,b,c,points,medals,slot]=p.stats;
+ $('emotions').textContent='Irritação '+a+' · Afeto '+b+' · Tédio '+c;
+ $('season').textContent='Mês atual '+points+' / 15 pontos · Medalhas '+(['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'].filter((_,i)=>medals&(1<<i)).join(', ')||'nenhuma');
+ $('mail').textContent=p.letter||'Aguardando relógio';
+ $('best').textContent=slot<0?'Aprendendo seus horários de foco…':'Mais focos concluídos entre '+slot*4+'h e '+(slot+1)*4+'h nos últimos sete dias.';
+ const [ram,ms,writes,error,age]=p.health;
+ $('metrics').textContent='Menor heap livre observado '+ram+' B · Desenho mais lento '+ms+' ms · Gravações de personalidade '+writes+(error?' · Erro de gravação':'')+' · VPS '+(age<0?'sem sincronização nesta sessão':age+' s desde a sincronização');
+ renderRules(p.rules)
+}
+$('rules').onsubmit=async e=>{e.preventDefault();toast(await api('vida',{write:1,...Object.fromEntries(new FormData(e.target))}));await readLife()};
 async function refresh(fill){
  let s=JSON.parse(await api('state'));renderTasks(s);$('login').hidden=true;document.querySelector('main').hidden=false;
  $('title').textContent=s.name;$('level').textContent='Nível '+(1+Math.floor(s.xp/100))+' • '+s.xp+' XP';
  $('summary').textContent=s.stats;$('diag').textContent=s.diag;$('records').textContent=s.records;
  table('days',s.days.map(([d,...x])=>[fmt(d),...x]));table('workouts',s.log.map(([d,t,n])=>[fmt(d),Math.floor(t/60)+' min '+t%60+' s',n+' séries']));
  $('otaInfo').textContent=s.ota?'No pet, em Painel WiFi, segure o segundo controle por 3 s. Envie apenas o .ino.bin da mesma placa em até 60 s.':'Sem segunda partição de aplicativo. Atualize pelo USB.';$('flash').disabled=!s.ota;
+ if(fill)await readLife();
  if(fill)for(let c of document.querySelectorAll('[name]'))if(c.name in s){if(c.tagName==='SELECT')c.selectedIndex=s[c.name];else c.value=s[c.name]}
 }
 $('enter').onclick=()=>{key=$('key').value;refresh(true)};$('refresh').onclick=()=>refresh(true);
@@ -111,7 +154,7 @@ $('weather').onclick=async()=>{
  const t='Agora '+Math.round(w.current.temperature_2m)+' C. Amanha '+Math.round(d.temperature_2m_min[1])+' a '+Math.round(d.temperature_2m_max[1])+' C. Chuva '+d.precipitation_probability_max[1]+'%';
  $('forecast').textContent=t;toast(await api('msg',{text:t}))
 };
-$('save').onclick=async()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([await api('backup')]));a.download='Arquedy-09.arq';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),8000)};
+$('save').onclick=async()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([await api('backup')]));a.download='Arquedy-vida.arq';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),8000)};
 $('restore').onclick=async()=>{let f=$('file').files[0];if(f&&f.size<4096&&confirm('Substituir o progresso e reiniciar?'))toast(await api('restore',{data:await f.text()}))};
 $('flash').onclick=async()=>{let f=$('bin').files[0];if(f&&confirm('Gravar o firmware e reiniciar?')){let form=new FormData();form.append('firmware',f);toast(await api('update',form))}};
 </script></html>)ARQ";

@@ -23,27 +23,7 @@ void prepare(Tick n){
   }
 }
 bool exchange(){
-  esp_http_client_config_t opts={};
-  opts.url=ARQ_AGENDA_URL;opts.crt_bundle_attach=esp_crt_bundle_attach;
-  opts.timeout_ms=6500;opts.disable_auto_redirect=true;opts.method=HTTP_METHOD_POST;
-  auto client=esp_http_client_init(&opts);
-  if(!client)return false;
-  int len=strlen(payload);
-  bool ok=false;
-  if(esp_http_client_set_header(client,"Authorization","Bearer " ARQ_AGENDA_TOKEN)==ESP_OK &&
-     esp_http_client_set_header(client,"Content-Type","text/plain")==ESP_OK &&
-     esp_http_client_open(client,len)==ESP_OK){
-    if(esp_http_client_write(client,payload,len)==len && esp_http_client_fetch_headers(client)>=0 &&
-       esp_http_client_get_status_code(client)==200){
-      int k=esp_http_client_read_response(client,response,sizeof response-1);
-      if(k>0 && k<int(sizeof response)-1 && esp_http_client_is_complete_data_received(client)){
-        response[k]=0;ok=true;
-      }
-    }
-    esp_http_client_close(client);
-  }
-  esp_http_client_cleanup(client);
-  return ok;
+  return postSnapshot(ARQ_AGENDA_URL,"Bearer " ARQ_AGENDA_TOKEN,payload,response);
 }
 void accept(bool ok){
   success=ok;

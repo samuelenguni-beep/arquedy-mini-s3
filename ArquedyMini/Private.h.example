@@ -13,3 +13,7 @@
 // Agenda opcional. Use uma chave exclusiva, igual a AGENDA_TOKEN.
 // #define ARQ_AGENDA_URL "https://api.exemplo.com/v1/agenda/sync"
 // #define ARQ_AGENDA_TOKEN "substitua-por-64-caracteres-hexadecimais"
+
+// Memoria opcional, independente da agenda. Nunca publique a chave.
+// #define ARQ_LIFE_URL "https://api.exemplo.com/v1/vida"
+// #define ARQ_LIFE_TOKEN "CHAVE_LOCAL"
