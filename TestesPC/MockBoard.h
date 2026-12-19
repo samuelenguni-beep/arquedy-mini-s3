@@ -7,7 +7,7 @@ void digitalWrite(int,int){}
 int analogReadMilliVolts(int){return 1930;}
 struct SimESP{int getFreeHeap(){return 100000;}} ESP;
 namespace sound {
-enum Cue{START,PAT,RING,CLICK,BLOOM,DROPS,JOY,MISS,RESTING};
+enum Cue{START,PAT,RING,CLICK,BLOOM,DROPS,JOY,MISS,RESTING,PURR,GIGGLE,WHIRL,GRUMBLE};
 std::atomic<int> volume{60};
 bool quiet=false,worker=true;
 constexpr int amp=1;

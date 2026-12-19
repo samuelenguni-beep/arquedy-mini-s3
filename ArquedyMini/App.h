@@ -18,6 +18,7 @@
 #include <driver/gpio.h>
 #include <esp_sntp.h>
 #endif
+#include "Persona.h"
 #include "Face.h"
 #include "Arcade.h"
 #if ARQ_WEB
@@ -67,7 +68,6 @@ const char *styles[]={"Original","Bigode","Tiara","Diamante"};
 const int costs[]={0,8,15,24};
 Life &life=state.life;
 Acting acting;
-Temper temper;
 Portrait portrait;
 int cursor=0;
 bool wasConnected=false, synced=false, clearing=false;
@@ -81,6 +81,7 @@ Assistant assist;
 Settings &cfg=assist.cfg;
 char dateText[20]="Sem data";
 bool nv=false,configError=false;
+#include "PersonaStore.h"
 #include "Agenda.h"
 void readSettings(){
   Settings x,y;
@@ -123,6 +124,7 @@ void notice(const char *s,Mood mood,Tick n,Tick length=2600){
 void load(){
   nv=memory.begin("arquedy",false);
   if(!nv){saveFailed=true;return;}
+  loadPersona();
   loadAgenda();
   readSettings();
   Plus x1,x2;
@@ -140,7 +142,7 @@ void load(){
   dirty=migrate(state,a,b);
 }
 void commit(Tick n){
-  saveAt=n;writeSettings();
+  saveAt=n;writeSettings();savePersona();
   if(nv && moreDirty){
     Plus next=extra,check;next.seq++;next.crc=next.sum();const char *k=next.seq%2?"plus1":"plus2";
     moreError=memory.putBytes(k,&next,sizeof next)!=sizeof next ||
@@ -181,6 +183,10 @@ void gameAction(Tick n,Event e){
   }else{
     game.tick(n,dice(),e);
     if(game.phase==Arcade::RESULT){
+      if(game.won){
+        Persona::advance(persona.days[0].wins);
+        persona.change(PLAYFUL,1);persona.score(1);personaDirty=true;
+      }
       gotPrize=extra.pay(game,pet,life.coins);moreDirty=dirty=true;
       if(game.record || gotPrize)commit(n);
     }
@@ -211,7 +217,10 @@ void action(Event e,Tick n){
       Agenda next=agenda;
       if(!next.resolve(0,e==A,time(nullptr)) || !saveAgenda(next))
         notice("Erro ao salvar",SAD,n);
-      else duration=0;
+      else {
+        if(e==B){Persona::advance(persona.days[0].tasks);persona.score(2);personaDirty=true;}
+        duration=0;
+      }
     }
     return;
   }
@@ -236,10 +245,18 @@ void action(Event e,Tick n){
       extra.observe(hour);moreDirty=true;
 #endif
       auto phase=life.mood(pet,hour,focus.running,false);
-      bool earned=!touch.rewarded || n-touch.rewardAt>=60000;
+      bool eligible=!touch.rewarded || n-touch.rewardAt>=60000;
       Mood m=touch.pet(pet,n,life.dailyXP<10);
+      bool earned=eligible && m!=ANNOYED;
       if(life.patience<15)m=ANNOYED;
-      if(m==ANNOYED)temper.provoke(n,dice());
+      bool gentle=gestureMood==SWEET || gestureMood==LOVE_EYES;
+      if(gestureMood!=DRY && (gentle || m!=ANNOYED))m=gestureMood;
+      gestureMood=DRY;
+      persona.pat(m==ANNOYED,gentle,earned);personaDirty=true;
+#if ARQ_TOUCH
+      if(!life.sleeping(hour))sound::play(m==ANNOYED?sound::GRUMBLE:gentle?sound::PURR:
+          m==LAUGH || m==FUN?sound::GIGGLE:m==CONFUSED?sound::WHIRL:sound::PAT);
+#endif
       life.pat(pet,earned,m==ANNOYED);dirty=true;
       if(n-lastPet>3600000 && m!=ANNOYED){life.entry(RETURNED);notice("Lembrou de mim?",SWEET,n);}
       else if(phase==ASLEEP)notice("Serio? A essa hora?",ANNOYED,n);
@@ -500,7 +517,7 @@ void draw(Tick n){
     trophy(awardId,true);
   }else if(page==FACE){
     Mood base=life.mood(pet,hour,focus.running,track.playing);
-    if(temper.angry(n) && !focus.running && !track.playing && !life.sleeping(hour))base=ANGRY;
+    if(!focus.running && !track.playing && !life.sleeping(hour))base=persona.emotion(base);
     Mood current=acting.run(base,n,dice());
     if(!note && rest.running)current=SWEAT;
     if(!note && pauseClock.running)current=SLEEPY;
@@ -829,6 +846,7 @@ inline void appTick(){
   uint32_t oldLevel=pet.xp/100;uint8_t done=life.done;
   bool finishedFocus=focus.finished(assist.focusLimit());
   if(finishedFocus){
+    persona.study(hour);personaDirty=true;
     extra.history[0].focusMin+=workLengths[cfg.work];extra.weekPoints+=2;moreDirty=true;
     if(extra.autoCycle){cycle++;breakLimit=cycle%4?300000:900000;pauseClock.toggle(n);}
     life.study(pet);dirty=true;bell("Foco feito! +25 XP",n);
@@ -839,6 +857,10 @@ inline void appTick(){
   else if(n-ledAt>900)digitalWrite(11,LOW);
 #endif
   if(n-clockAt>=1000){
+#if ARQ_WEB
+    unsigned heapNow=ESP.getFreeHeap();
+    if(heapNow<minHeap)minHeap=heapNow;
+#endif
     int rssi=phone::signalDb;
     if(phone::secure && rssi<-5 && rssi>-56 && !closeBy){
       closeBy=true;if(page==FACE && n-noticed>=duration)notice("Chegou pertinho!",SWEET,n);
@@ -850,6 +872,7 @@ inline void appTick(){
     time_t t=time(nullptr);struct tm local;
     taskDue=agenda.due(t);
     if(t>1700000000 && localtime_r(&t,&local)){
+      if(persona.date(uint32_t((t+UTC_OFFSET)/86400),uint32_t(local.tm_year*12+local.tm_mon)))personaDirty=true;
       hour=local.tm_hour;minuteOfHour=local.tm_min;weekdayIndex=local.tm_wday;
       if(page==FACE && n>5000 && !life.sleeping(hour) && lastCelebrate!=unsigned(local.tm_yday+1)){
         lastCelebrate=local.tm_yday+1;
@@ -878,12 +901,14 @@ inline void appTick(){
       life.lastSeen=uint32_t(t);
     }
   }
+  personaTick(n);
   if(n-lastMinute>=60000){
     lastMinute+=60000;
     bool sleep=life.sleeping(hour);
+    persona.minute(sleep || focus.running || rest.running);personaDirty=true;
     pet.minute(focus.running,sleep);
     life.minute(pet,focus.running || rest.running,sleep,dice(),extra.sarcasm);dirty=true;
-    if(page==FACE && !sleep && !focus.running && !phone::snapshot().playing &&
+    if(page==FACE && visit==HOME_FACE && !sleep && !focus.running && !phone::snapshot().playing &&
         n-speechAt>=300000 && n-noticed>=duration && dice()%3==0){
       auto m=life.mood(pet,hour,false,false);
       notice(life.say(m,dice()),m,n,3600);speechAt=n;
@@ -907,6 +932,8 @@ inline void appTick(){
   if(unlock&~extra.badges){extra.badges|=unlock;life.coins+=2;dirty=moreDirty=true;}
 #if ARQ_TOUCH
   surfaceTick(n);
+  if(page!=FACE || tab!=PET_TAB || surfaceMode() || taskDue || assist.pending || phone::pin>=0 || clearing)visit=HOME_FACE;
+  if(!finger.light)visit=HOME_FACE;
   static int ringing=-1;
   int alert=phone::pin>=0 || clearing?-1:assist.pending?assist.first():taskDue?sceneId():-1;
   Event event=readFinger(n);
@@ -916,8 +943,8 @@ inline void appTick(){
     else if(agenda.items[0].tune<2)
       sound::play(agenda.items[0].tune?sound::DROPS:sound::BLOOM);
   }
-  else if(event!=NONE && event!=RESET)
-    sound::play(page==FACE && tab==PET_TAB && event==B && sceneId()==FACE?sound::PAT:sound::CLICK);
+  else if(event!=NONE && event!=RESET &&
+          !(page==FACE && tab==PET_TAB && event==B && sceneId()==FACE))sound::play(sound::CLICK);
   ringing=alert;
   action(event,n);
 
@@ -973,7 +1000,14 @@ inline void appTick(){
   if(!finger.down && !taskDue && !assist.pending && phone::pin<0 && page==FACE &&
      finger.automatic && n-finger.last>=30000 && n-lastFrame<170){delay(6);return;}
 #endif
-  if(n-lastFrame>=((page==FACE && !assist.pending && !taskDue && phone::pin<0)?(life.sleeping(hour)?200u:extra.portable?100u:50u):40u)){lastFrame=n;draw(n);}
+  bool onFace=page==FACE && !assist.pending && !taskDue && phone::pin<0;
+  Tick interval=onFace?(life.sleeping(hour)?200u:extra.portable?100u:50u):40u;
+  if(n-lastFrame>=interval){
+    lastFrame=n;
+    Tick start=millis();draw(n);
+    Tick cost=millis()-start;
+    if(cost>slowestFrame)slowestFrame=cost;
+  }
   conserve(n);
   delay(1);
 }

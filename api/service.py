@@ -1,5 +1,6 @@
 """One process, one background loop per feed. HTTP reads only snapshots."""
 import hmac
+import vida
 import agenda
 import json
 import logging
@@ -58,6 +59,8 @@ TOKEN = os.getenv("API_TOKEN", "")
 
 def application(env, start_response):
     path = env["PATH_INFO"]
+    if path == "/v1/vida":
+        return vida.application(env, start_response)
     if path == "/v1/agenda" or path.startswith("/v1/agenda/"):
         return agenda.application(env, start_response)
     status = "200 OK"

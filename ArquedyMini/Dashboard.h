@@ -64,18 +64,27 @@ void countdownBar(int y){
   int w=limit?int(uint64_t(left)*112/limit):0;
   if(w)g.fillRect(8,y+17,w,3,pause?gold:cyan);
 }
+#include "Visits.h"
 void dashboard(Tick n,Mood m,bool note,const char *song){
+  if(visit!=HOME_FACE && tab==PET_TAB && !note){showVisit(n);return;}
   bool pause=pauseClock.running;
   bool night=tab==PET_TAB && life.sleeping(hour) && !focus.running && !pause && !*song && !rest.running && !note;
   if(night)g.fillScreen(0x0022);
   topBar(n);
+  bool following=portrait.tracking;
+  bool toy=tab==PET_TAB && !night && !note && !pause && !focus.running && !rest.running &&
+           !assist.timer.running && !*song && m!=SLEEPY && m!=ASLEEP;
+  int ballX=-1,ballY=0;
+  if(toy)playBall(n,m,ballX,ballY);
   eyes(night?ASLEEP:pause&&!note?HAPPY:m,n);accent(extra.style);
+  portrait.tracking=following;
+  if(ballX>=0){g.fillCircle(ballX,ballY,4,gold);g.fillCircle(ballX-1,ballY-1,1,white);}
   if(night){
     textLine("Modo noturno",78,0x9499);
     textLine("Toque no rosto",97,muted);
   }else if(tab==PET_TAB){
     char b[36];
-    textLine("MEU PET",73,cyan);
+    labelAt(6,73,"Casa",cyan);textLine("MEU PET",73,cyan);labelAt(91,73,persona.unread?"Carta*":"Carta",persona.unread?gold:cyan);
     snprintf(b,sizeof b,"Nivel %lu   %lu XP",1ul+pet.xp/100,(unsigned long)pet.xp);
     textLine(b,85,white);
     g.fillRoundRect(8,96,112,3,1,cardBlue);

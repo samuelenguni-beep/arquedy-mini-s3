@@ -15,6 +15,8 @@ inline uint16_t tint(Mood m,int palette){
   }
 }
 struct Portrait{
+  bool tracking=false;
+  int gazeX=0,gazeY=0;
   float x=0,y=0,openness[2]={1,1};
   int tx=0,ty=0;
   Tick blink=0,look=0,gap=3800,hold=2800;
@@ -32,6 +34,7 @@ struct Portrait{
     int bx=64+int(sinf(elapsed*.002f)*46),by=26+int(8*cosf(elapsed*.004f));
     int dx=bug?(bx-64)/5:nap || m==FOCUSED?0:tx;
     int dy=bug?-6:nap?0:ty;
+    if(tracking && !nap){dx=gazeX;dy=gazeY;}
     x+=(dx-x)*.22f;y+=(dy-y)*.22f;
     int cx=64+int(x),cy=39+int(y+wave*(nap?3:1.6f));
     if(m==MUSIC)cy+=int(4*sinf(.012f*n));

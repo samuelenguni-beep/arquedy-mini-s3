@@ -1,5 +1,7 @@
 # Arquedy Mini S3
 
+**[Arquedy Vida — uso, gestos, personalidade, regras e instalação na VPS](VIDA.md)**
+
 Pet virtual de mesa para a **LCDWIKI ES3C28P com ESP32-S3 e tela capacitiva de 2,8″**. O rosto reage aos carinhos, o LED acompanha a cor dos olhos e o alto-falante emite sons de interação e alertas. O pet, as ferramentas de rotina e os oito jogos funcionam sem internet.
 
 **[Baixar o código do S3](https://github.com/samuelenguni-beep/arquedy-mini-s3/archive/refs/heads/main.zip)** · [Instalação e pinagem](TOUCH-S3.md) · [Todos os comandos](FUNCOES.md) · [Rede e backup](LEIA-ME.md) · [API opcional](api/README.md) · [Desenvolvimento](DESENVOLVIMENTO.md)

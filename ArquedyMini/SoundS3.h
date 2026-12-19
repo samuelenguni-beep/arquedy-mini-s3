@@ -8,7 +8,7 @@ I2SClass bus;
 TaskHandle_t worker=nullptr;
 std::atomic<int> volume{60};
 bool quiet=false;
-enum Cue { START=1, PAT, RING, CLICK, BLOOM, DROPS, JOY, MISS, RESTING };
+enum Cue { START=1, PAT, RING, CLICK, BLOOM, DROPS, JOY, MISS, RESTING, PURR, GIGGLE, WHIRL, GRUMBLE };
 bool reg(uint8_t address,uint8_t value){
   Wire.beginTransmission(0x18);Wire.write(address);Wire.write(value);
   return Wire.endTransmission()==0;
@@ -58,6 +58,10 @@ void run(void*){
       if(cue==JOY){note(659,90,true);note(988,180,true);}
       if(cue==MISS){note(587,170,true);note(440,260,true);}
       if(cue==RESTING){note(392,190,true);note(330,270,true);}
+      if(cue==PURR)for(int k=0;k<6;k++)note(184+18*(k%2),42,true);
+      if(cue==GIGGLE)for(int k=0;k<4;k++)note(630+140*(k%2)+k*42,56,true);
+      if(cue==WHIRL)for(int k=0;k<9;k++)note(420+80*(4-abs(4-k)),32,true);
+      if(cue==GRUMBLE)for(int k=0;k<5;k++)note(380-40*k,45,true);
       if(cue==CLICK)note(660,28);
       note(0,120); // drain DMA before muting the amplifier
       digitalWrite(amp,HIGH);
