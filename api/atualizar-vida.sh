@@ -107,6 +107,7 @@ def protected(path,body=None):
 call('/v1/agenda')
 protected('/v1/resumo')
 protected('/v1/vida',b'{}')
+protected('/v1/ritmo/sincronizar',b'x')
 protected('/v1/agenda/list',b'{}')
 assert json.loads(call('/v1/resumo','API_TOKEN'))['v']==1
 assert 'queue' in json.loads(call('/v1/agenda/list','AGENDA_TOKEN',b'{}'))
