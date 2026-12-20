@@ -7,6 +7,49 @@ import logging
 import os
 from threading import Lock, Thread
 import time
+import urllib.request
+from urllib.parse import urlsplit
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def fit(env, start):
+    def reply(status, data=b""):
+        start(status, [("Content-Type", "text/plain"), ("Cache-Control", "no-store"),
+                       ("Content-Length", str(len(data)))])
+        return [data]
+
+    if env["REQUEST_METHOD"] != "POST":
+        return reply("405 Method Not Allowed")
+    if not TOKEN or not hmac.compare_digest(
+            env.get("HTTP_AUTHORIZATION", "").encode(), ("Bearer " + TOKEN).encode()):
+        return reply("401 Unauthorized")
+    url = os.getenv("RITMO_URL", "")
+    key = os.getenv("RITMO_ARQUEDY_KEY", "")
+    if len(key) < 32 or urlsplit(url).scheme not in ("http", "https"):
+        return reply("503 Service Unavailable")
+    try:
+        size = int(env.get("CONTENT_LENGTH") or 0)
+        if not 1 <= size <= 256:
+            return reply("413 Content Too Large")
+        body = env["wsgi.input"].read(size)
+        if len(body) != size:
+            return reply("400 Bad Request")
+        req = urllib.request.Request(url, data=body, headers={
+            "Authorization": "Bearer " + key, "Content-Type": "text/plain",
+            # O Cloudflare do Ritmo recusa o agente padrao do urllib (erro 1010).
+            "User-Agent": "ArquedyGateway/1.0"})
+        with urllib.request.build_opener(NoRedirect).open(req, timeout=4) as response:
+            data = response.read(3585)
+            if response.status == 200 and 0 < len(data) <= 3584:
+                return reply("200 OK", data)
+    except (OSError, ValueError):
+        pass
+    return reply("502 Bad Gateway")
+
 
 from sources import CITY, load
 
@@ -59,6 +102,8 @@ TOKEN = os.getenv("API_TOKEN", "")
 
 def application(env, start_response):
     path = env["PATH_INFO"]
+    if path == "/v1/ritmo/sincronizar":
+        return fit(env, start_response)
     if path == "/v1/vida":
         return vida.application(env, start_response)
     if path == "/v1/agenda" or path.startswith("/v1/agenda/"):
