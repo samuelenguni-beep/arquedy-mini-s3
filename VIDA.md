@@ -58,7 +58,7 @@ Faça backup do volume de dados e do arquivo privado de configuração. Em um ch
 bash api/atualizar-vida.sh
 ```
 
-O script procura o serviço padrão em 127.0.0.1:18765. Usa a revisão local do Git, copia o arquivo privado para uma instalação separada, preserva as chaves existentes e cria as ausentes. Testa a imagem antes da troca, reutiliza o projeto e o volume do Compose e tenta restaurar a imagem anterior se os testes finais falharem. Requer sudo para Docker. Quem tem Compose personalizado deve revisar as diferenças e fazer a atualização manual do serviço. Não execute o instalador antigo da agenda para esta atualização.
+O script procura o serviço padrão em 127.0.0.1:18765. Usa a revisão local do Git, copia o arquivo privado para uma instalação separada, preserva as chaves existentes e cria as ausentes. Testa a imagem antes da troca, reutiliza o projeto e o volume do Compose e tenta restaurar a imagem anterior se os testes finais falharem. Usa o docker direto se o usuário estiver no grupo docker; senão pede sudo, apenas para o Docker. Quem tem Compose personalizado deve revisar as diferenças e fazer a atualização manual do serviço. Não execute o instalador antigo da agenda para esta atualização.
 
 ### Instalação nova ou personalizada
 

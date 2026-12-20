@@ -1,16 +1,22 @@
 #!/usr/bin/env bash
-# Execute como o usuário que mantém a API. O sudo é usado apenas para Docker.
+# Execute como o usuário que mantém a API. Usa o docker direto quando o usuário tem acesso
+# (grupo docker); só recorre ao sudo, e apenas para o Docker, quando precisa.
 set -euo pipefail
 umask 077
 die(){ echo "$*" >&2; exit 1; }
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 version=$(git -C "$root" rev-parse --verify HEAD)
 git -C "$root" diff --quiet HEAD -- api || die "Use uma revisão limpa da API."
-for tool in sudo git python3 docker curl flock; do command -v "$tool" >/dev/null || die "Falta $tool"; done
+for tool in git python3 docker curl flock; do command -v "$tool" >/dev/null || die "Falta $tool"; done
 exec 9>"$HOME/.arquedy-deploy.lock"
 flock -n 9 || die "Outra atualização está rodando."
-sudo docker compose version
-docker_cmd(){ sudo docker "$@"; }
+if docker info >/dev/null 2>&1; then
+  docker_cmd(){ docker "$@"; }
+else
+  command -v sudo >/dev/null || die "Sem acesso ao Docker e falta sudo"
+  docker_cmd(){ sudo docker "$@"; }
+fi
+docker_cmd compose version
 cid=$(docker_cmd ps --filter label=com.docker.compose.service=api --format '{{.ID}} {{.Ports}}' | awk '/127[.]0[.]0[.]1:18765->8080\/tcp/{print $1}')
 [[ $cid =~ ^[0-9a-f]+$ ]] || die "Não encontrei uma única API Compose na porta 18765."
 inspect(){ docker_cmd inspect --format "$1" "$cid"; }
