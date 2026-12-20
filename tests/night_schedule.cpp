@@ -8,10 +8,10 @@ int main(){
   const time_t sunday=1767495600;
   assert(nightSeconds(0)==0);
   for(int i=0;i<7*86400;i++){
-    int day=i/86400,sec=i%86400;
+    int sec=i%86400;
     int expected=0;
-    if(day>=1 && day<=5 && sec<18000)expected=18000-sec;
-    if(day<=4 && sec>=82800)expected=104400-sec;
+    if(sec<18000)expected=18000-sec;
+    if(sec>=82800)expected=104400-sec;
     assert(nightSeconds(sunday+i)==expected);
   }
   uint16_t alarms[]={23*60+1,120,300};
