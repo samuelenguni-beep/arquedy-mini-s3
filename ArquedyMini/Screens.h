@@ -25,8 +25,8 @@ void gameDraw(Tick n){
   char b[32];int j=game.id;
   textLine(games[j],7,cyan);
   if(game.phase==Arcade::PICK){
-    snprintf(b,sizeof b,"%d / 8",j+1);textLine(b,28,muted);
-    textLine(hints[j],49);snprintf(b,sizeof b,"Recorde %d",extra.best[j]);textLine(b,71,gold);
+    snprintf(b,sizeof b,"%d / 10",j+1);textLine(b,28,muted);
+    textLine(hints[j],49);if(j<8)snprintf(b,sizeof b,"Recorde %d",extra.best[j]);else strcpy(b,"8 rodadas");textLine(b,71,gold);
     textLine("Escolha e jogue",100,cyan);return;
   }
   if(game.phase==Arcade::RESULT){
@@ -61,10 +61,15 @@ void gameDraw(Tick n){
     case 6:
       textLine(game.round%2?"Direita":"Esquerda",44,cyan,2);
       g.fillRect(14,84,100,6,0x2104);g.fillRect(14,84,game.round*100/24,6,cyan);break;
+    case 8:case 9:
+      if(j==8)snprintf(b,sizeof b,"%d",game.x);
+      else snprintf(b,sizeof b,"%d  %d",game.x,game.y);
+      textLine(b,45,white,2);
+      g.fillRect(14,89,100-int((n-game.last)/30),5,gold);break;
     case 7:
       snprintf(b,sizeof b,"%d+%d=%d",game.x,game.y,game.z);textLine(b,53,white,2);
       g.fillRect(14,89,100-int((n-game.last)/45),5,gold);break;
   }
-  if(j==2 || j==7){snprintf(b,sizeof b,"Pontos %d",game.score);textLine(b,111,cyan);}
+  if(j==2 || j>=7){snprintf(b,sizeof b,"Pontos %d",game.score);textLine(b,111,cyan);}
 }
 

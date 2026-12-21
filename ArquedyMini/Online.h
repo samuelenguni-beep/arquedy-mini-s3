@@ -11,6 +11,15 @@ struct Report {
   void set(const char *s,int v=0){stage=s;code=v;}
 };
 Report pendingReport;
+// Menor RAM livre e menor bloco vistos com a conexão HTTPS aberta (TLS já negociado).
+// Só na RAM: zera ao reiniciar e nunca grava na flash. 0 = nenhuma conexão ainda.
+std::atomic<uint32_t> httpsFree{0},httpsBlock{0};
+void sampleHttps(){
+  uint32_t f=ESP.getFreeHeap(),b=ESP.getMaxAllocHeap(),o=httpsFree.load();
+  if(!o||f<o)httpsFree.store(f);
+  o=httpsBlock.load();
+  if(!o||b<o)httpsBlock.store(b);
+}
 struct Cache {
   Report report;
   Batch data;
@@ -147,6 +156,7 @@ bool download(Source id,int year){
 #endif
     }
     if(opened==ESP_OK){
+      sampleHttps();
       esp_http_client_set_timeout_ms(client,5500);
       auto length=esp_http_client_fetch_headers(client);
       int status=esp_http_client_get_status_code(client);
@@ -201,6 +211,7 @@ bool download(Source id,int year){
         else pendingReport.set("Dados invalidos",size);
       }
 #endif
+      sampleHttps();
       esp_http_client_close(client);
     }
   }
@@ -222,6 +233,7 @@ template<size_t N> bool postSnapshot(const char *url,const char *auth,const char
   if(esp_http_client_set_header(client,"Authorization",auth)==ESP_OK &&
      esp_http_client_set_header(client,"Content-Type","text/plain")==ESP_OK &&
      esp_http_client_open(client,len)==ESP_OK){
+    sampleHttps();
     if(esp_http_client_write(client,payload,len)==len && esp_http_client_fetch_headers(client)>=0 &&
        esp_http_client_get_status_code(client)==200){
       int k=esp_http_client_read_response(client,response,sizeof response-1);
@@ -229,6 +241,7 @@ template<size_t N> bool postSnapshot(const char *url,const char *auth,const char
         response[k]=0;ok=true;
       }
     }
+    sampleHttps();
     esp_http_client_close(client);
   }
   esp_http_client_cleanup(client);
@@ -237,6 +250,13 @@ template<size_t N> bool postSnapshot(const char *url,const char *auth,const char
 #include "AgendaSync.h"
 #include "PersonaSync.h"
 void worker(void* param){
+#if defined(ARQ_API_URL) && defined(ARQ_API_TOKEN)
+  if((intptr_t)param==TOTAL+2){
+    bool ok=postSnapshot(fit::url,"Bearer " ARQ_API_TOKEN,fit::request,fit::response);
+    completed.store(ok?1:-1);
+    vTaskDelete(nullptr);return;
+  }
+#endif
 #if defined(ARQ_LIFE_URL) && defined(ARQ_LIFE_TOKEN)
   if((intptr_t)param==TOTAL+1){
     bool ok=postSnapshot(ARQ_LIFE_URL,"Bearer " ARQ_LIFE_TOKEN,letters::payload,letters::response);
@@ -267,8 +287,11 @@ void request(int id,Tick n){
   manual=id;notice("Solicitado",CURIOUS,n,1000);
 }
 void tick(Tick n){
-  if(fetchBusy && (page==PAIR || phone::protecting(n)))pauseFetch=true;
+  if(fetchBusy && ((ARQ_BLE && page==PAIR) || phone::protecting(n)))pauseFetch=true;
   int outcome=completed.exchange(0);
+  if(outcome && current==TOTAL+2){
+    fit::accept(outcome>0,n);current=-1;fetchBusy=false;lastRequest=n;return;
+  }
   if(outcome==-2){
 #ifdef ARQ_API_URL
     delete[] body;body=nullptr;
@@ -315,7 +338,7 @@ void tick(Tick n){
     rainPending=false;lastWarning=n;bell("Chuva possivel em 1h",n);
   }
   if(phone::protecting(n) || fetchBusy || !wifi || !onlineMode || ap || !synced || time(nullptr)<1700000000 ||
-     busyWeb(n) || n<5000 || n-lastRequest<1400 || page==GAMES || page==PAIR ||
+     busyWeb(n) || n<5000 || n-lastRequest<1400 || page==GAMES || (ARQ_BLE && page==PAIR) ||
      page==POWER_OFF || page==HIBERNATE || phone::pin>=0 || (phone::linked() && !phone::secure))return;
   int id=manual;
 #ifdef ARQ_API_URL
@@ -334,6 +357,7 @@ void tick(Tick n){
 #if defined(ARQ_LIFE_URL) && defined(ARQ_LIFE_TOKEN)
   if(id<0 && letters::wants(n)){letters::prepare(n);id=TOTAL+1;}
 #endif
+  if(id<0 && fit::prepare(n))id=TOTAL+2;
   if(id<0)return;
   manual=-1;
   if(ESP.getFreeHeap()<112000)freeFrame();
@@ -344,7 +368,7 @@ void tick(Tick n){
   if(heap<67000){pendingReport.set("RAM livre",int(heap));completed=-1;return;}
   unsigned block=ESP.getMaxAllocHeap();
   if(block<18000){pendingReport.set("Bloco RAM",int(block));completed=-1;return;}
-  if(xTaskCreate(worker,"arq_web",9216,(void*)(intptr_t)id,1,nullptr)!=pdPASS){
+  if(xTaskCreate(worker,"arq_web",12288,(void*)(intptr_t)id,1,nullptr)!=pdPASS){
     pendingReport.set("Criar tarefa");completed=-1;
   }
 }

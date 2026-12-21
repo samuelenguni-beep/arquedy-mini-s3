@@ -2,7 +2,7 @@
 
 **[Arquedy Vida — uso, gestos, personalidade, regras e instalação na VPS](VIDA.md)**
 
-Pet virtual de mesa para a **LCDWIKI ES3C28P com ESP32-S3 e tela capacitiva de 2,8″**. O rosto reage aos carinhos, o LED acompanha a cor dos olhos e o alto-falante emite sons de interação e alertas. O pet, as ferramentas de rotina e os oito jogos funcionam sem internet.
+Pet virtual de mesa para a **LCDWIKI ES3C28P com ESP32-S3 e tela capacitiva de 2,8″**. O rosto reage aos carinhos, o LED acompanha a cor dos olhos e o alto-falante emite sons de interação e alertas. O pet, as ferramentas de rotina e os dez jogos funcionam sem internet.
 
 **[Baixar o código do S3](https://github.com/samuelenguni-beep/arquedy-mini-s3/archive/refs/heads/main.zip)** · [Instalação e pinagem](TOUCH-S3.md) · [Todos os comandos](FUNCOES.md) · [Rede e backup](LEIA-ME.md) · [API opcional](api/README.md) · [Desenvolvimento](DESENVOLVIMENTO.md)
 
@@ -14,7 +14,7 @@ O quadro central ocupa 240 × 240 pixels. A barra lateral de 80 pixels fica à d
 
 ## Hibernação automática
 
-De domingo a quinta às 23h, o aparelho salva o estado e entra em sono profundo até as 5h da manhã seguinte, no horário de Brasília. Sexta e sábado à noite ficam livres. A regra funciona em Mesa e Portátil. Se o relógio ficar válido durante a madrugada, o aparelho calcula apenas o tempo restante. Sem data válida, continua ligado. Para mudar a agenda, edite a tabela `nights` em `ArquedyMini/Night.h` antes de compilar.
+Todos os dias às 23h, inclusive nos fins de semana, o aparelho salva o estado e entra em sono profundo até as 5h da manhã seguinte, no horário de Brasília. A regra funciona em Mesa e Portátil. Se o relógio ficar válido durante a madrugada, o aparelho calcula apenas o tempo restante. Sem data válida, continua ligado. Para mudar a agenda, edite a tabela `nights` em `ArquedyMini/Night.h` antes de compilar.
 
 A rotina aguarda um minuto sem interação e respeita jogos em andamento, contadores ativos, alertas, pareamento com PIN e operações de rede em andamento. Um alarme habilitado ou tarefa prevista até as 5h mantém a placa acordada até o atendimento. Com menos de um minuto restante, o aparelho fica acordado. A hibernação manual mantém os tempos anteriores e pode atravessar alertas.
 
@@ -53,14 +53,16 @@ Cadastre tarefas em **Painel → Rotina**. A placa mantém 12 tarefas, repetiç�
 - **Pet** — 28 expressões, humor, nível, acessórios, coleção, missões, diário, conquistas e histórico semanal.
 - **Tarefas** — em Painel → Rotina, agende até doze avisos com data, hora e melodia. Consulte em MENU → Tarefas. No aviso, **Adiar** dá mais cinco minutos e **Feito** conclui.
 - **Organização** — foco com pausas, produtividade, cronômetro com voltas, treino, descanso, temporizador, hidratação e três alarmes.
-- **Jogos** — reflexo, memória, desvio, pedra-papel-tesoura, pesca, equilíbrio, corrida e conta rápida. Veja as [regras e comandos](FUNCOES.md#jogos).
+- **Jogos** — reflexo, memória, desvio, pedra-papel-tesoura, pesca, equilíbrio, corrida, conta rápida, par ou ímpar e maior número. Veja as [regras e comandos](FUNCOES.md#jogos).
 - **Bluetooth** — controle de mídia no iPhone, informações da faixa, perfis HID, AMS e avisos opcionais ANCS. Volume atua no telefone. O som do S3 é ajustado em Tela e som.
-- **Energia** — em MENU → Tela e som, arraste o brilho entre 10 e 100% e selecione 30, 60, 120 ou 300 s para apagar. No padrão novo, o brilho cai após 1 minuto, o relógio aparece no rosto aos 3 minutos e a tela apaga aos 5 minutos. Configurações anteriores são preservadas. O primeiro toque só desperta. Em Energia, segure o controle **Mesa** ou **Portátil** por 1 segundo para alternar esse recurso. A hibernação manual pausa os contadores e usa um tempo programado para acordar.
+- **Energia** — em MENU → Tela e som, arraste o brilho entre 10 e 100% e selecione 30, 60, 120 ou 300 s para apagar. Com o automático ligado, 8 s antes do prazo o brilho desce suavemente até cerca de 25% em 5 s e apaga nos 3 s seguintes. Ao acordar, sobe de 0 ao brilho escolhido em 10 s; um toque no meio da descida volta a subir dali. O relógio aparece no rosto aos 3 minutos. Configurações anteriores são preservadas. O primeiro toque só desperta. Em Energia, segure o segundo controle por 1 segundo para ligar ou desligar o automático da tela. O segundo controle troca o modo: Mesa → Portátil → Automático (Portátil na bateria, Mesa na tomada).
+- **Bateria** — lida no GPIO 9 (divisor 2:1). O ícone no topo mostra a carga (ciano na tomada, dourado fraca, rosa no fim) e Sistema mostra tensão, carga e autonomia estimada. A placa não informa se o USB está ligado: tomada é deduzida pela tensão, e USB sem bateria aparece como tomada. A proteção fica desligada por padrão, porque o terminal BAT pode mostrar tensão sem célula e uma leitura baixa faria a placa hibernar ao ligar. Depois de conferir a tensão em Sistema com a bateria conectada, defina `ARQ_BATTERY_GUARD 1` no Private.h: com a bateria fraca (~3,6 V) o pet fica com sono, aparece um aviso e a atualização pelo painel fica bloqueada; no nível crítico (~3,45 V) grava tudo e hiberna 30 min. Calibre com `ARQ_BATTERY_DIVISOR` no Private.h se a tensão divergir do multímetro.
+- **Arquedy Fit** — em MENU → Sistema e Ritmo, **Ritmo** mostra o vínculo e o painel e **Treino Ritmo** a ficha da sessão aberta no Ritmo, com fila offline. Exige a API na VPS. Veja [instalação e uso](FIT.md). A hibernação manual pausa os contadores e usa um tempo programado para acordar.
 - **Rede** — relógio por NTP, clima, próximos jogos e resultados do São Paulo FC e destaques do g1. A temperatura fica em traços até haver uma leitura recente.
 
 ## Wi-Fi, painel e VPS
 
-Use uma rede de 2,4 GHz. O arquivo Private.h tem prioridade sobre os campos de [Config.h](ArquedyMini/Config.h). Um SSID preenchido no firmware prevalece sobre a rede salva pelo painel. Sem nenhuma rede configurada, abra **MENU → Painel WiFi**, conecte-se a **Arquedy-Config** e use o IP e os códigos exibidos. A rede temporária dura dez minutos.
+Use uma rede de 2,4 GHz. O arquivo Private.h tem prioridade sobre os campos de [Config.h](ArquedyMini/Config.h). Um SSID preenchido no firmware prevalece sobre a rede salva pelo painel. Opcionalmente, defina `ARQ_SSID2` e `ARQ_PASSWORD2`: se a rede atual não conectar em 15 s, o S3 tenta a outra, alternando; a rede salva pelo painel fica como última reserva. Sem nenhuma rede configurada, abra **MENU → Painel WiFi**, conecte-se a **Arquedy-Config** e use o IP e os códigos exibidos. A rede temporária dura dez minutos.
 
 Na rede local, acesse pelo navegador o endereço HTTP indicado em Painel. O código de acesso de dez dígitos muda ao reiniciar. Use o painel para personalizar o pet, revisar o histórico e exportar o backup. Mantenha o painel em uma rede de confiança.
 

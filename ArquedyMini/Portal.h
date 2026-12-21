@@ -1,6 +1,11 @@
 #pragma once
 // Incluido dentro de ui. O servidor roda no mesmo loop que o menu.
 #if ARQ_WEB
+#ifndef ARQ_SSID2
+#define ARQ_SSID2 ""
+#define ARQ_PASSWORD2 ""
+#endif
+#include "NetPick.h"
 WebServer http(80);
 bool fetchBusy=false;
 Tick lastHttp=0,ntpAt=0,offlineAt=0;
@@ -42,7 +47,8 @@ int number(String field,int lo,int hi){
   for(unsigned i=0;i<s.length();i++)if(!isDigit(s[i]))return -1;
   int n=s.toInt();return n>=lo && n<=hi?n:-1;
 }
-bool canOTA(){return esp_ota_get_next_update_partition(nullptr)!=nullptr;}
+// Com a bateria fraca a atualizacao pelo painel fica bloqueada (queda no meio corrompe a imagem).
+bool canOTA(){return !(ARQ_BATTERY_GUARD&&battery.low())&&esp_ota_get_next_update_partition(nullptr)!=nullptr;}
 void rebootSoon(){restartAt=millis();if(!restartAt)restartAt=1;}
 void statusJson(){
   if(!guard())return;
@@ -77,7 +83,7 @@ void statusJson(){
     num("on"+String(i),(cfg.active>>i)&1);add("note"+String(i),quote(extra.notes[i]));add("time"+String(i),quote(buf));
   }
   add("stats",quote(String("Energia ")+pet.energy+" / 100, alegria "+pet.joy+", afinidade "+pet.bond+". "+life.coins+" moedas. Foco "+extra.history[0].focusMin+"/"+extra.goal+" min. Semana "+extra.weekPoints+"/12. Horario favorito "+(extra.favorite()*4)+"h."));
-  add("diag",quote(String("BLE ")+phone::progress()+" N"+int(phone::attempts)+" E"+int(phone::stage)+" U"+int(phone::lastStage)+" S"+int(phone::securityCode)+" D"+phone::statusCode()+". RAM livre "+ESP.getFreeHeap()+" B. Flash "+ESP.getFlashChipSize()+" B. Firmware "+ESP.getSketchSize()+" B. Gravacoes pet "+state.seq+". Tempo ligado "+millis()/1000+" s."));
+  add("diag",quote(String("BLE ")+phone::progress()+" N"+int(phone::attempts)+" E"+int(phone::stage)+" U"+int(phone::lastStage)+" S"+int(phone::securityCode)+" D"+phone::statusCode()+". RAM livre "+ESP.getFreeHeap()+" B. Flash "+ESP.getFlashChipSize()+" B. Firmware "+ESP.getSketchSize()+" B. Bateria "+(battery.valid?String(battery.mv)+" mV "+(battery.external()?String("tomada"):String(battery.percent())+"%"):String("--"))+". Gravacoes pet "+state.seq+". Tempo ligado "+millis()/1000+" s."));
   String scores;
   for(int i=0;i<8;i++)scores+=String(games[i])+" "+extra.best[i]+". ";
   add("records",quote(scores));num("ota",canOTA());
@@ -167,7 +173,7 @@ void otaChunk(){
 void changeTask(){
   if(!guard())return;
   if(http.arg("revision")!=String(agenda.revision)){reply(409,"Atualize a lista de tarefas");return;}
-  Agenda next=agenda;
+  Agenda &next=editAgenda();
   if(http.hasArg("remove")){
     if(!next.resolve(number("remove",0,Agenda::capacity-1),false,0)){
       reply(400,"Tarefa invalida");return;
@@ -251,30 +257,52 @@ void setupPortal(){
 void openAp(){
   WiFi.mode(WIFI_AP_STA);ap=WiFi.softAP("Arquedy-Config",hotKey);apSince=millis();
 }
+// Redes candidatas. No S3 as do Private.h (ARQ_SSID e ARQ_SSID2) vêm primeiro e a rede salva
+// pelo painel fica de reserva. As strings ficam aqui porque NetList guarda só ponteiros.
+NetList nets;
+String savedId,savedPass;
+Tick joinAt=0;
+void joinNet(){
+  WiFi.begin(nets.id[nets.pick],nets.pass[nets.pick]);
+  joinAt=millis();
+}
 void networkBegin(){
   netNap=ntpDone=false;gotNtp=false;
   esp_sntp_set_time_sync_notification_cb(timeReceived);
   radioOnly=false;onlineMode=true;WiFi.persistent(false);WiFi.mode(WIFI_STA);
   WiFi.setSleep(extra.portable);WiFi.setAutoReconnect(true);
+  // Volta a tentar primeiro a última rede escolhida (útil no Portátil, que religa o Wi-Fi).
+  const int last=nets.pick;
+  nets=NetList{};
 #if ARQ_TOUCH
-  // Explicit sketch credentials take precedence over the saved portal network.
-  if(strlen(ARQ_SSID)){WiFi.begin(ARQ_SSID,ARQ_PASSWORD);return;}
+  nets.add(ARQ_SSID,ARQ_PASSWORD);
+  nets.add(ARQ_SSID2,ARQ_PASSWORD2);
 #endif
   String net=memory.getString("network","");int i=net.indexOf('\n');
   if(i>0){
-    String id=net.substring(0,i),pass=net.substring(i+1);
+    savedId=net.substring(0,i);savedPass=net.substring(i+1);
     // Only correct the old private default. Preserve custom networks.
-    if(id==ARQ_SSID && pass+","==ARQ_PASSWORD)pass=ARQ_PASSWORD;
-    WiFi.begin(id.c_str(),pass.c_str());
+    if(savedId==ARQ_SSID && savedPass+","==ARQ_PASSWORD)savedPass=ARQ_PASSWORD;
+    nets.add(savedId.c_str(),savedPass.c_str());
   }
-  else if(strlen(ARQ_SSID))WiFi.begin(ARQ_SSID,ARQ_PASSWORD);
-  else openAp();
+  nets.add(ARQ_SSID,ARQ_PASSWORD);
+  nets.add(ARQ_SSID2,ARQ_PASSWORD2);
+  if(!nets.count){openAp();return;}
+  if(last<nets.count)nets.pick=last;
+  joinNet();
+}
+// Rede fora do ar: depois de 15 s sem conexão tenta a outra, alternando.
+void netRetry(Tick n){
+  if(!onlineMode || ap || !nets.count)return;
+  if(WiFi.status()==WL_CONNECTED)joinAt=n;
+  else if(nets.shouldSwitch(false,n-joinAt)){WiFi.disconnect();nets.next();joinNet();}
 }
 void networkTick(Tick n){
   if(restartAt && n-restartAt>=1200){ESP.restart();return;}
   if(question.length() && n-questionAt>120000)question="";
   if(ap && n-apSince>=600000 && !uploading){WiFi.softAPdisconnect(true);ap=false;}
   bool active=onlineMode && (ap || WiFi.status()==WL_CONNECTED);
+  netRetry(n);
   if(active && !webRunning){http.begin();webRunning=true;}
   if(!active && webRunning){http.stop();webRunning=false;}
   if(webRunning)http.handleClient();

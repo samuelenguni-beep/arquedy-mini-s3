@@ -44,7 +44,11 @@ void resumeAll(Tick n){
      memory.getBytes("resume1",&r,sizeof r)!=sizeof r || r.sum()!=r.crc ||
      state.seq!=r.petSeq || extra.seq!=r.plusSeq || cfg.seq!=r.settingsSeq ||
      r.count<0 || r.count>5)return;
-  for(int i=0;i<6;i++)*clocks[i]=Watch{r.totals[i],n,bool(r.running&(1<<i))};
+  for(int i=0;i<6;i++){
+    clocks[i]->total=r.totals[i];
+    clocks[i]->last=n;
+    clocks[i]->running=bool(r.running&(1<<i));
+  }
   memcpy(assist.lap,r.laps,sizeof r.laps);
   memcpy(assist.lastAlarm,r.alarms,sizeof r.alarms);
   assist.lapCount=r.count;cycle=r.rounds;sessionSets=r.sets;breakLimit=r.limit;

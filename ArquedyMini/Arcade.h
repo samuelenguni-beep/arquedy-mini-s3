@@ -1,8 +1,8 @@
 #pragma once
 #include "Core.h"
 namespace arq {
-static const char *const games[]={"Reflexo","Memoria","Desvio","Pedra papel tesoura","Pesca","Equilibrio","Corrida","Conta rapida"};
-static const char *const hints[]={"Direita ao acender","Repita os lados","Toque nos lados","Escolha e jogue","Direita no verde","Toque nos lados","Alterne os lados","Certo ou errado?"};
+static const char *const games[]={"Reflexo","Memoria","Desvio","Pedra papel tesoura","Pesca","Equilibrio","Corrida","Conta rapida","Par ou impar","Maior numero"};
+static const char *const hints[]={"Direita ao acender","Repita os lados","Toque nos lados","Escolha e jogue","Direita no verde","Toque nos lados","Alterne os lados","Certo ou errado?","Esq. par Dir. impar","Toque no maior"};
 struct Arcade {
   enum Phase { PICK,PLAY,RESULT } phase=PICK;
   int id=0,score=0,round=0,x=0,y=0,z=0,choice=0;
@@ -20,6 +20,7 @@ struct Arcade {
     if(id==2){y=r&1;wait=1400;}
     if(id==5){x=50;y=r&1?2:-2;}
     if(id==7)question(r,n);
+    if(id>=8){x=1+r%90;y=1+(r>>9)%90;if(x==y)y++;}
   }
   int cue(Tick n) const {
     int pos=(n-last)/680;
@@ -74,6 +75,14 @@ struct Arcade {
         if(tap && b==(round%2)){
           if(++round==24){score=10001-dt;finish(true);}
         }break;
+      case 8:case 9:
+        if(n-last>3000){finish(false);break;}
+        if(tap){
+          if(b!=(id==8?x%2:int(y>x))){finish(false);break;}
+          score+=5+(3000-(n-last))/200;
+          if(++round==8)finish(true);
+          else{last=n;x=1+r%90;y=1+(r>>9)%90;if(x==y)y++;}
+        }break;
       case 7:
         if(n-last>4500){finish(false);break;}
         if(tap){
@@ -122,7 +131,8 @@ struct Plus {
     if(a.phase!=Arcade::RESULT || a.paid)return false;
     a.paid=true;
     if(!a.won){pet.joy=plus(pet.joy,-1);return false;}
-    if(a.score>best[a.id]){best[a.id]=a.score;a.record=true;}
+    // Par ou impar e Maior numero nao tem recorde gravado (best tem 8 posicoes).
+    if(a.id<8 && a.score>best[a.id]){best[a.id]=a.score;a.record=true;}
     wins++;history[0].play++;weekPoints++;
     pet.joy=plus(pet.joy,6);
     if(prizes<8){prizes++;pet.xp+=10;wallet+=2;rewards++;return true;}

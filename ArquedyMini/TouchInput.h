@@ -32,11 +32,10 @@ struct Finger {
     }
     if(!down){
       ignore=false;
+      // light só diz se a tela está acesa (e com que brilho cheio). A descida gradual
+      // e a subida ao acordar ficam em readFinger (Dimmer.h).
       if(!automatic)light=pwm();
-      else if(light){
-        Tick idle=now-last,off=Tick(timeout)*1000;
-        light=idle>=off?0:idle>=off/2?(pwm()+1)/2:pwm();
-      }
+      else if(light)light=now-last>=Tick(timeout)*1000?0:pwm();
       return IDLE;
     }
     if(now-last<18)return IDLE; // filter brief gaps in FT6336 reports

@@ -39,7 +39,7 @@ void accept(bool ok){
   Agenda::Item item{};
   item.due=due;item.tune=tune;item.priority=priority;item.days=days;item.lead=lead;
   strcpy(item.title,response+offset);
-  Agenda next=agenda;next.remote=id;
+  Agenda &next=editAgenda();next.remote=id;
   success=next.insert(item) && saveAgenda(next);
   if(success)attempted=millis()-55000u;
 }

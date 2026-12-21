@@ -87,6 +87,10 @@ struct Agenda {
   }
 };
 Agenda agenda;
+// Single writer: UI loop, synchronous panel handlers and sync acceptance.
+// Reuse one draft rather than nesting 1.2 KB copies on the loop task stack.
+Agenda agendaDraft;
+Agenda& editAgenda(){agendaDraft=agenda;return agendaDraft;}
 bool agendaError=false,taskDue=false;
 bool saveAgenda(Agenda &next){
   next.revision++;
@@ -102,7 +106,7 @@ void loadAgenda(){
     if(memory.getBytesLength("agenda2")!=sizeof agenda ||
        memory.getBytes("agenda2",&agenda,sizeof agenda)!=sizeof agenda || !agenda.valid()){
       agenda=Agenda{};agendaError=true;
-    }
+    }else if(memory.getBytesLength("agenda1"))memory.remove("agenda1"); // já migrada para agenda2
     return;
   }
   struct Legacy {
@@ -114,7 +118,7 @@ void loadAgenda(){
      memory.getBytes("agenda1",&old,sizeof old)!=sizeof old || old.count<0 || old.count>8){
     agendaError=true;return;
   }
-  Agenda next;
+  Agenda &next=editAgenda();
   for(int i=0;i<old.count;i++){
     Agenda::Item t{};
     t.due=old.rows[i].due;t.tune=old.rows[i].tune;

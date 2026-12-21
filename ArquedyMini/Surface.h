@@ -11,7 +11,6 @@ int grid=0,offsetList=0,theme=0,vol=60;
 bool historyView=false,missed=false,visualDirty=true,settingsError=false;
 Tick visualAt=0;
 uint32_t lastSummary=0;
-int batteryMv=0,trend=0;
 char preview[48]={},bulletin[45]={};
 Tick previewAt=0;
 bool previewing=false;
@@ -23,9 +22,9 @@ const Screen shortcuts[]={TASK_LIST,DISPLAY_PREFS,POMODORO,CLOCK,PORTAL,ENERGY,
   PLAYER,VOL,PAIR,LOCAL_WEATHER,FOOTBALL,HEADLINES,
   STATUS,QUESTS,TROPHIES,STORE,JOURNAL,DAILY,
   GAMES,COLORS,SIZE_PICK,SHOW,STYLES,OPTIONS,
-  DIAG,HIBERNATE,POWER_OFF};
+  DIAG,HIBERNATE,POWER_OFF,RITMO,RITMO_TREINO};
 static_assert(sizeof shortcuts/sizeof *shortcuts==COUNT-CLOCK,"grid coverage");
-const char *gridNames[]={"Essenciais","Rotina","Conexoes","Progresso","Personalizar","Sistema"};
+const char *gridNames[]={"Essenciais","Rotina","Conexoes","Progresso","Personalizar","Sistema e Ritmo"};
 void surfaceLoad(){
   if(!nv)return;
   theme=memory.getUChar("skin",0)%3;
@@ -34,14 +33,18 @@ void surfaceLoad(){
   sound::volume=vol;
   lastSummary=memory.getUInt("dayBrief",0);
 }
+// Tensao, carga e autonomia (Battery.h). A placa nao informa o USB: tomada e deduzida da tensao.
 void batteryText(char *b,size_t size){
-  if(batteryMv<2500 || batteryMv>4500)snprintf(b,size,"BAT sem leitura");
-  else snprintf(b,size,"BAT %d.%02d V %s",batteryMv/1000,batteryMv%1000/10,
-                trend>0?"subindo":trend<0?"caindo":"");
+  if(!battery.valid){snprintf(b,size,"BAT sem leitura");return;}
+  if(battery.source==Battery::NO_CELL){snprintf(b,size,"Sem bateria");return;}
+  const int cv=battery.mv/10,h=battery.hoursLeft(millis());
+  if(battery.external())snprintf(b,size,"BAT %d.%02d V tomada",cv/100,cv%100);
+  else if(h>=0)snprintf(b,size,"BAT %d.%02d V %d%% %dh",cv/100,cv%100,battery.percent(),h);
+  else snprintf(b,size,"BAT %d.%02d V %d%%",cv/100,cv%100,battery.percent());
 }
 void flashInfo(const char *line,Tick n){
   snprintf(preview,sizeof preview,"%s",line);
-  previewing=true;previewAt=n;finger.wake(n);light(finger.light);
+  previewing=true;previewAt=n;finger.wake(n);
   if(finger.down)finger.ignore=true;
   visualDirty=true;
 }
@@ -51,7 +54,7 @@ void dayNotices(Tick n,time_t t,const struct tm &local){
   if(failedAt && n-failedAt<60000)return;
   int i=agenda.early(t);
   if(i>=0){
-    Agenda next=agenda;
+    Agenda &next=editAgenda();
     next.items[i].warned=true;
     if(saveAgenda(next)){
       auto &item=agenda.items[i];
@@ -75,18 +78,6 @@ void dayNotices(Tick n,time_t t,const struct tm &local){
   }
 }
 void surfaceTick(Tick n){
-  static Tick sampled=0,baselineAt=0;
-  static int baseline=0;
-  if(!sampled || n-sampled>=30000){
-    sampled=n;int sum=0;
-    for(int i=0;i<8;i++)sum+=analogReadMilliVolts(9);
-    batteryMv=sum/4; // BAT_ADC = BAT+ / 2
-    if(!baseline || n-baselineAt>=180000){
-      int change=batteryMv-baseline;
-      trend=!baseline?0:change>35?1:change< -35?-1:0;
-      baseline=batteryMv;baselineAt=n;
-    }
-  }
   static bool greeted=false;
   if(!greeted && hour>=0){
     if(n<20000 && !taskDue && !assist.pending && !previewing)sound::play(sound::START);
@@ -208,7 +199,7 @@ void symbol(Screen k,int x,int y,uint16_t c){
     for(int j=0;j<8;j++){float a=j*0.7854f;lcd.drawLine(x+8*cosf(a),y+8*sinf(a),x+12*cosf(a),y+12*sinf(a),c);}
   }else if(k==PORTAL || k==PAIR || k==DIAG){
     for(int j=0;j<4;j++)lcd.fillRoundRect(x-10+6*j,y+5-j*5,4,6+j*5,1,c);
-  }else if(k==GYM || k==LAPS){
+  }else if(k==GYM || k==LAPS || k==RITMO || k==RITMO_TREINO){
     lcd.fillRect(x-10,y-1,20,3,c);
     for(int d=-1;d<=1;d+=2)lcd.fillRoundRect(x+7*d-2,y-8,5,17,2,c);
   }else if(k==FOOTBALL || k==STATUS || k==TROPHIES){

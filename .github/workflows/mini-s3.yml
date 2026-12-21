@@ -50,6 +50,17 @@ jobs:
             g++ -std=c++17 "ArquedyMini/tests/$test.cpp" -o "build/$test"
             (cd build && "./$test")
           done
+      - name: Verificar hibernação, Fit, rede, bateria e brilho (mesmos testes do C3)
+        run: |
+          mkdir -p build
+          for test in night_schedule net_pick battery dimmer; do
+            g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined "tests/$test.cpp" -o "build/$test"
+            "build/$test"
+          done
+          for test in fit_contract fit_store; do
+            g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined "tests/$test.cpp" -o "build/$test"
+            "build/$test" tests/fixtures
+          done
   firmware:
     runs-on: ubuntu-latest
     timeout-minutes: 25
