@@ -2,6 +2,45 @@
 #include "Night.h"
 constexpr unsigned naps[]={30,60,120,240,480};
 bool ending=false,parked=false;
+Tick sleptMs=0; // time spent in hibernation, measured by the RTC on the way back
+#if defined(ARDUINO_ARCH_ESP32) && ARQ_TOUCH
+// RTC memory survives deep sleep and is cleared by power-on and reset.
+enum SleepKind : uint8_t { AWAKE=0, NAPPING=1, SWITCHED_OFF=2 };
+RTC_DATA_ATTR uint8_t sleepKind=AWAKE;
+RTC_DATA_ATTR int64_t sleptFrom=0;
+RTC_DATA_ATTR int32_t offLast=0;
+RTC_DATA_ATTR uint16_t offChecks=0;
+constexpr uint64_t offPoll=20; // seconds between battery checks while switched off
+int64_t wallUs(){timeval tv;gettimeofday(&tv,nullptr);return int64_t(tv.tv_sec)*1000000+tv.tv_usec;}
+int batteryNow(){
+  int sum=0;
+  for(int i=0;i<16;i++)sum+=analogReadMilliVolts(9);
+  return sum/8; // BAT_ADC = BAT+ / 2
+}
+#endif
+// Runs first in setup(). The board has no VBUS sense pin: USB is noticed because the
+// TP4054 starts charging and BAT+ jumps between two checks.
+void wakeGate(){
+#if defined(ARDUINO_ARCH_ESP32) && ARQ_TOUCH
+  auto cause=esp_sleep_get_wakeup_cause();
+  if(sleepKind==NAPPING && (cause==ESP_SLEEP_WAKEUP_TIMER || cause==ESP_SLEEP_WAKEUP_EXT0)){
+    int64_t d=wallUs()-sleptFrom;
+    if(d>0 && d<int64_t(86400)*1000000)sleptMs=Tick(d/1000);
+    rtc_gpio_deinit(GPIO_NUM_17); // ext0 left the touch INT pad on the RTC mux
+  }
+  if(sleepKind==SWITCHED_OFF && cause==ESP_SLEEP_WAKEUP_TIMER){
+    int mv=batteryNow(),step=offChecks<3?70:40; // the cell still recovers right after the load stops
+    bool plugged=mv-offLast>=step;
+    if(plugged){delay(300);mv=batteryNow();plugged=mv-offLast>=step;}
+    if(!plugged){
+      offLast=mv;if(offChecks<1000)offChecks++;
+      esp_sleep_enable_timer_wakeup(offPoll*1000000ULL);
+      esp_deep_sleep_start();
+    }
+  }
+  sleepKind=AWAKE;
+#endif
+}
 Watch *clocks[]={&watch,&assist.timer,&focus,&pauseClock,&training,&rest};
 struct Resume {
   uint32_t petSeq,plusSeq,settingsSeq;
@@ -44,15 +83,17 @@ void resumeAll(Tick n){
      memory.getBytes("resume1",&r,sizeof r)!=sizeof r || r.sum()!=r.crc ||
      state.seq!=r.petSeq || extra.seq!=r.plusSeq || cfg.seq!=r.settingsSeq ||
      r.count<0 || r.count>5)return;
+  // Running clocks and reminders keep counting through hibernation. The pet does not age.
   for(int i=0;i<6;i++){
-    clocks[i]->total=r.totals[i];
+    const bool on=r.running&(1<<i);
+    clocks[i]->total=on && sleptMs>UINT32_MAX-r.totals[i]?UINT32_MAX:r.totals[i]+(on?sleptMs:0);
     clocks[i]->last=n;
-    clocks[i]->running=bool(r.running&(1<<i));
+    clocks[i]->running=on;
   }
   memcpy(assist.lap,r.laps,sizeof r.laps);
   memcpy(assist.lastAlarm,r.alarms,sizeof r.alarms);
   assist.lapCount=r.count;cycle=r.rounds;sessionSets=r.sets;breakLimit=r.limit;
-  assist.waterAt=n-r.waterAge;assist.snoozeAt=n-r.snoozeAge;lastMinute=n-r.minuteAge;
+  assist.waterAt=n-r.waterAge-sleptMs;assist.snoozeAt=n-r.snoozeAge-sleptMs;lastMinute=n-r.minuteAge;
   assist.pending=r.pending;assist.delayed=r.delayed;
   if(!memory.remove("resume1"))notice("Verifique memoria",SAD,n);
 }
@@ -122,9 +163,46 @@ void powerMessage(const char *top,const char *bottom){
   fullFrame();
 #endif
 }
+// Seconds to sleep: the chosen nap, cut short 90 s before the next alarm or task warning.
+// Zero when one is due within two minutes.
+uint64_t napSeconds(){
+  uint64_t s=naps[cursor]*60ULL;
+  time_t t=time(nullptr);struct tm local;
+  if(t<1700000000 || !localtime_r(&t,&local))return s;
+  auto fit=[&](int64_t until){
+    if(until<=0)return;
+    if(until<=120){s=0;return;}
+    if(uint64_t(until-90)<s)s=until-90;
+  };
+  int now=local.tm_hour*60+local.tm_min;
+  for(int i=0;i<3;i++)if(cfg.active&(1<<i)){
+    int m=(int(cfg.alarm[i])-now+1440)%1440;
+    fit(int64_t(m?m:1440)*60-local.tm_sec);
+  }
+  for(int i=0;i<agenda.count;i++)fit(int64_t(agenda.items[i].due)-agenda.items[i].lead*60-t);
+  return s;
+}
+#if defined(ARDUINO_ARCH_ESP32) && ARQ_TOUCH
+// Everything this board can switch from software. The WS2812 and both LDOs stay powered.
+void powerDown(bool touchWake){
+  light(0);lcd.sendCommand(ILI9341_DISPOFF);lcd.sendCommand(ILI9341_SLPIN);delay(130);
+  rgb(0);sound::sleep();
+  digitalWrite(sound::amp,HIGH);gpio_hold_en(gpio_num_t(sound::amp));gpio_deep_sleep_hold_en();
+  if(touchWake){
+    // FT6336 polling mode keeps INT low while touched. Skip the wake source if the line is low.
+    rtc_gpio_pullup_en(GPIO_NUM_17);rtc_gpio_pulldown_dis(GPIO_NUM_17);delay(5);
+    if(digitalRead(17))esp_sleep_enable_ext0_wakeup(GPIO_NUM_17,0);
+  }else touchSleep();
+}
+#endif
 void finishPower(Tick n,time_t wakeAt=0){
   ending=false;
   if(blocked(n)){notice("Aguarde",DRY,n);return;}
+#if defined(ARDUINO_ARCH_ESP32) && ARQ_TOUCH
+  const bool manual=!wakeAt && page==HIBERNATE;
+  uint64_t nap=manual?napSeconds():0;
+  if(manual && !nap){notice("Alarme em breve",DRY,n);return;}
+#endif
   freeFrame();powerMessage("Salvando","Mantenha ligado");
   if(!saveAll(n)){
 #if ARQ_TOUCH
@@ -155,14 +233,31 @@ void finishPower(Tick n,time_t wakeAt=0){
   phone::stopRequested=true;
   for(int k=0;k<100 && phone::enabled;k++)delay(20);
 #endif
-#if defined(ARDUINO_ARCH_ESP32)
+#if defined(ARDUINO_ARCH_ESP32) && ARQ_TOUCH
+  // Noite e bateria (wakeAt) usam o mesmo desligamento da hibernação manual: acordam pelo
+  // timer ou pelo toque, e os contadores somam o tempo dormido.
+  if(wakeAt || (manual && esp_sleep_enable_timer_wakeup(nap*1000000ULL)==ESP_OK)){
+    powerMessage("Salvo","Hibernando");delay(800);
+    powerDown(true);
+    if(wakeAt){
+      // Desconte a espera pelo Bluetooth e pelo LCD do tempo de sono.
+      const time_t left=wakeAt-time(nullptr);
+      if(left<=0 || left>86400){ESP.restart();return;}
+      esp_sleep_enable_timer_wakeup(left*1000000ULL);
+    }
+    sleepKind=NAPPING;sleptFrom=wallUs();
+    esp_deep_sleep_start();
+  }
+  if(page==POWER_OFF && esp_sleep_enable_timer_wakeup(offPoll*1000000ULL)==ESP_OK){
+    powerMessage("Desligado","Ligue pelo USB");delay(1500);
+    powerDown(false);
+    sleepKind=SWITCHED_OFF;offChecks=0;offLast=batteryNow();
+    esp_deep_sleep_start();
+  }
+#elif defined(ARDUINO_ARCH_ESP32)
   if(wakeAt || (page==HIBERNATE && esp_sleep_enable_timer_wakeup(naps[cursor]*60000000ULL)==ESP_OK)){
     powerMessage("Salvo","Hibernando");delay(800);
-#if ARQ_TOUCH
-    light(0);lcd.sendCommand(ILI9341_DISPOFF);lcd.sendCommand(ILI9341_SLPIN);delay(130);
-#else
     lcd.enableDisplay(false);lcd.enableSleep(true);delay(130);
-#endif
     if(wakeAt){
       // Desconte a espera pelo Bluetooth e pelo LCD do tempo de sono.
       const time_t left=wakeAt-time(nullptr);
@@ -208,6 +303,14 @@ void conserve(Tick n){
   phone::eco=extra.portable;
   if(phone::enabled && previous && ESP.getFreeHeap()<36000)freeFrame();
 #endif
+#if defined(ARDUINO_ARCH_ESP32) && ARQ_TOUCH
+  // 80 MHz keeps Wi-Fi, BLE, SPI at 40 MHz and I2S running; only the CPU slows down.
+  static const uint32_t normal=getCpuFrequencyMhz();
+  bool calm=!finger.down && !blocked(n) && (!phone::linked() || phone::secure) &&
+    (!finger.light || (extra.portable && page==FACE && n-finger.last>=15000));
+  uint32_t wanted=calm && normal>80?80:normal;
+  if(getCpuFrequencyMhz()!=wanted)setCpuFrequencyMhz(wanted);
+#endif
 #if defined(ARDUINO_ARCH_ESP32) && !ARQ_TOUCH
   static const uint32_t normal=getCpuFrequencyMhz();
   bool idle=extra.portable && page==FACE && n-lastInput>=15000 &&
@@ -231,4 +334,25 @@ void conserve(Tick n){
   esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_TIMER);
   gpio_wakeup_disable(gpio_num_t(KEY_A));gpio_wakeup_disable(gpio_num_t(KEY_B));
 #endif
+}
+// Dark screen wait. In Portable mode with both radios off, light sleep until the timer
+// or the touch INT line (GPIO 17, low while a finger is down).
+void doze(Tick n,Tick ms){
+#if defined(ARDUINO_ARCH_ESP32) && ARQ_TOUCH
+  bool radios=WiFi.getMode()!=WIFI_OFF;
+#if ARQ_BLE
+  radios=radios || phone::enabled || NimBLEDevice::isInitialized();
+#endif
+  if(extra.portable && !radios && !sound::busy && !blocked(n) && digitalRead(17) &&
+     gpio_wakeup_enable(GPIO_NUM_17,GPIO_INTR_LOW_LEVEL)==ESP_OK &&
+     esp_sleep_enable_gpio_wakeup()==ESP_OK &&
+     esp_sleep_enable_timer_wakeup(ms*1000ULL)==ESP_OK){
+    esp_light_sleep_start();
+    esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_GPIO);
+    esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_TIMER);
+    gpio_wakeup_disable(GPIO_NUM_17);
+    return;
+  }
+#endif
+  delay(ms);
 }
