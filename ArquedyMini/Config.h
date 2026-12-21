@@ -35,6 +35,12 @@ constexpr int KEY_A=8, KEY_B=10;
 #else
 #define ARQ_BATTERY 0
 #endif
+// Protecao pela bateria (aviso, pet com sono, OTA bloqueada e hibernacao no nivel critico).
+// Desligada por padrao no S3: o terminal BAT pode mostrar tensao sem celula, e uma leitura
+// baixa faria a placa hibernar logo ao ligar. Ligue (1) depois de conferir a tensao em Sistema.
+#ifndef ARQ_BATTERY_GUARD
+#define ARQ_BATTERY_GUARD 0
+#endif
 constexpr int UTC_OFFSET=-3*3600;
 
 

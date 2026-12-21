@@ -8,6 +8,9 @@
 // Bateria no GPIO 9: fator do divisor (tensao da bateria / tensao no pino). Calibre com multimetro.
 // #define ARQ_BATTERY_DIVISOR 2.0
 // #define ARQ_BATTERY 0   // desliga a leitura de bateria
+// Protecao (aviso, OTA bloqueada, hibernacao no nivel critico). Ligue so depois de conferir a
+// tensao em Sistema com uma bateria conectada.
+// #define ARQ_BATTERY_GUARD 1
 #define ARQ_CITY "Sao Paulo"
 #define ARQ_COORDS "latitude=-23.55&longitude=-46.63"
 

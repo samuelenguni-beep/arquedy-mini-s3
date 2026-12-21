@@ -228,6 +228,7 @@ void batteryTick(Tick n){
 #endif
     notice(extra.portable?"Bateria: Portatil":"Tomada: Mesa",CURIOUS,n);
   }
+#if ARQ_BATTERY_GUARD
   if(!battery.low())batteryWarnAt=0;
   else if(!batteryWarnAt||n-batteryWarnAt>=1800000){batteryWarnAt=n;notice("Bateria fraca",SAD,n);}
   if(battery.critical(n)&&(!batteryTryAt||n-batteryTryAt>=60000)){
@@ -236,6 +237,7 @@ void batteryTick(Tick n){
     finishPower(n,time(nullptr)+1800);
     batterySleep=false; // so chega aqui se nao conseguiu hibernar; tenta de novo em 1 min
   }
+#endif
 #else
   (void)n;
 #endif
@@ -610,7 +612,7 @@ void draw(Tick n){
     Mood current=acting.run(base,n,dice());
     if(!note && rest.running)current=SWEAT;
     if(!note && pauseClock.running)current=SLEEPY;
-    if(!note && battery.low())current=SLEEPY;
+    if(ARQ_BATTERY_GUARD && !note && battery.low())current=SLEEPY;
     if(!note && assist.timer.running && !focus.running)current=THINK;
     if(n<1600 && !note)current=n<600?SLEEPY:SURPRISE;
 #if ARQ_TOUCH

@@ -48,7 +48,7 @@ int number(String field,int lo,int hi){
   int n=s.toInt();return n>=lo && n<=hi?n:-1;
 }
 // Com a bateria fraca a atualizacao pelo painel fica bloqueada (queda no meio corrompe a imagem).
-bool canOTA(){return !battery.low()&&esp_ota_get_next_update_partition(nullptr)!=nullptr;}
+bool canOTA(){return !(ARQ_BATTERY_GUARD&&battery.low())&&esp_ota_get_next_update_partition(nullptr)!=nullptr;}
 void rebootSoon(){restartAt=millis();if(!restartAt)restartAt=1;}
 void statusJson(){
   if(!guard())return;
