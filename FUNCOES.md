@@ -96,6 +96,19 @@ Abra **Bluetooth** no menu. Durante o anúncio, **Menu** volta à grade e **Mús
 | São Paulo FC | Percorre próximos jogos e resultados | Atualiza a lista exibida |
 | Notícias | Passa à próxima notícia. O texto muda de página sozinho | Atualiza os destaques |
 
+### Arquedy Fit (Ritmo)
+
+Requer a API na VPS com a ponte do Ritmo ([FIT.md](FIT.md)). As duas telas ficam em **MENU → Sistema e Ritmo**.
+
+| Tela | Primeiro controle | Segundo controle | Segundo controle segurado |
+|---|---|---|---|
+| Ritmo sem vínculo | — | **Gerar codigo** (vale 5 min; confirme em Perfil → Arquedy Mini no Ritmo) | — |
+| Ritmo | **Proximo**: nível, semana, peso e avaliação | **Atualizar** agora | — |
+| Treino Ritmo | **Confirmar** a série ou o cardio exibido | **Atualizar** (sem descanso) ou **Pausar**/**Retomar** o descanso | 1 s: **Ajustar** quantidade, depois carga |
+| Ajustando | **Menos** | **Mais** | 1 s: avança o campo |
+| Fila parada | — | **Tentar** enviar de novo | 3 s: **Descartar** o primeiro evento (confira no Ritmo antes) |
+| Hidratação com vínculo | Menu | **+250ml** no Ritmo | 1 s: desfaz o último copo do Mini no dia |
+
 A partição **Huge APP** usada no S3 exige gravação por USB. Para preservar os dados, exporte o backup antes de atualizar.
 
 ### Pet e aparência
@@ -110,11 +123,11 @@ A partição **Huge APP** usada no S3 exige gravação por USB. Para preservar o
 
 ### Energia
 
-Segure o rosto por 3 s para abrir Energia. Segure o controle **Mesa** ou **Portátil** por 1 s para alternar o brilho automático. Um toque curto muda o modo de energia.
+Segure o rosto por 3 s para abrir Energia. Segure o segundo controle por 1 s para alternar o brilho automático. Um toque curto muda o modo de energia: Mesa → Portátil → Automático. No Automático o modo segue a bateria (Portátil na bateria, Mesa na tomada) sem gravar na flash a cada troca.
 
 | Tela | Primeiro controle | Segundo controle | Segundo controle por 3 s |
 |---|---|---|---|
-| Energia | Abre Hibernar | Alterna entre Mesa e Portátil | — |
+| Energia | Abre Hibernar | Mesa → Portátil → Automático | — |
 | Hibernar | Escolhe 30, 60, 120, 240 ou 480 minutos | **Abre Desligar** | **Salva e hiberna** pelo tempo escolhido |
 | Desligar | Cancela e volta ao rosto | Sem ação | Salva, confere a gravação e aguarda o corte de energia |
 
@@ -134,3 +147,5 @@ Toque em **Próximo** para trocar de jogo e **Jogar** para iniciar. No resultado
 | Equilíbrio | Corrija com **Esquerda** ou **Direita** durante 12 s |
 | Corrida | Comece pela esquerda e alterne os lados. Complete 24 toques em menos de 10 s |
 | Conta rápida | Toque em **Certo** ou **Errado** para avaliar cada uma das seis contas |
+| Par ou ímpar | Toque em **Par** ou **Ímpar** para o número exibido, em até 3 s. Oito rodadas, sem recorde gravado |
+| Maior número | Toque no lado do número maior (**Esquerda** ou **Direita**), em até 3 s. Oito rodadas, sem recorde gravado |

@@ -20,6 +20,21 @@
 constexpr int CS_PIN=2, DC_PIN=0, RST_PIN=5, MOSI_PIN=4, CLK_PIN=3;
 constexpr int KEY_A=8, KEY_B=10;
 #endif
+#if ARQ_TOUCH
+// Bateria pelo divisor 2:1 da placa (BAT_ADC no GPIO 9). ARQ_BATTERY 0 desliga a leitura;
+// ARQ_BATTERY_DIVISOR calibra (tensao da bateria / tensao no pino).
+#ifndef ARQ_BATTERY
+#define ARQ_BATTERY 1
+#endif
+#ifndef ARQ_BATTERY_PIN
+#define ARQ_BATTERY_PIN 9
+#endif
+#ifndef ARQ_BATTERY_DIVISOR
+#define ARQ_BATTERY_DIVISOR 2.0
+#endif
+#else
+#define ARQ_BATTERY 0
+#endif
 constexpr int UTC_OFFSET=-3*3600;
 
 

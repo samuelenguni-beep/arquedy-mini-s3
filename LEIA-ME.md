@@ -8,7 +8,7 @@ Toque em **MENU**, abra a página Essenciais e toque em **Painel WiFi**. Aguarde
 
 Se não conectar, em Painel WiFi toque em **Criar rede**. Conecte o telefone à rede Arquedy-Config usando o código WiFi mostrado no display. O outro código é para entrar no painel. Use o IP mostrado, abra Sistema e informe uma nova rede de 2,4 GHz. O ponto de acesso dura dez minutos. Se já estiver conectado, **Parar WiFi** desliga a rede e **Ligar WiFi** a reativa. Os dois códigos não fazem parte do backup.
 
-Se houver um SSID no firmware, ele prevalece sobre a rede salva pelo painel. Para deixar a rede a cargo do painel, grave o programa com o campo SSID vazio. Em **Sistema**, exporte uma cópia .arq antes de mudar o firmware. A configuração de referência usa atualização USB.
+Se houver um SSID no firmware, ele prevalece sobre a rede salva pelo painel. Uma segunda rede opcional (`ARQ_SSID2`/`ARQ_PASSWORD2`) entra se a atual não conectar em 15 s, alternando; a rede salva pelo painel fica como última reserva. Para deixar a rede a cargo do painel, grave o programa com os campos SSID vazios. Em **Sistema**, exporte uma cópia .arq antes de mudar o firmware. A configuração de referência usa atualização USB.
 
 No modo direto, a previsão padrão usa **São Paulo capital**. Para alterar, copie ArquedyMini/Private.h.example para Private.h na mesma pasta. Edite ARQ_CITY com o nome curto em ASCII e ARQ_COORDS com a latitude e longitude decimais da cidade. Mantenha o fuso UTC−3. Use a localização aproximada da cidade. Deixe os campos de Wi-Fi vazios para configurar a rede pelo painel. Nunca publique Private.h nem o binário personalizado.
 

@@ -18,9 +18,10 @@ int main(){
   auto feed=[&](bool pressed,Tick t,int x=160,int y=80,int scene=0){
     return f.sample(pressed,x,y,t,scene,scene==1,scene==0);
   };
+  // light: acesa com o brilho cheio até o prazo; a descida gradual fica em readFinger.
   feed(false,59999);assert(f.light==255);
-  feed(false,60000);assert(f.light==128);
-  feed(false,119999);assert(f.light==128);
+  feed(false,60000);assert(f.light==255);
+  feed(false,119999);assert(f.light==255);
   feed(false,120000);assert(f.light==0);
   feed(true,121000);assert(f.light==255);
   feed(true,125000);assert(feed(false,125020)==F::IDLE);
@@ -55,13 +56,13 @@ int main(){
   assert(tap(40,100,40,3)==F::LEFT);
   assert(tap(180,100,40,3)==F::RIGHT);
   feed(true,t,180,100);assert(feed(false,t+50,0,0,200)==F::IDLE);
-  f.last=UINT32_MAX-100;feed(false,59900);assert(f.light==128);
+  f.last=UINT32_MAX-100;feed(false,59900);assert(f.light==255);
   feed(false,119900);assert(f.light==0);
   f.automatic=false;feed(false,200000);assert(f.light==255);
   f.automatic=true;f.brightness=40;f.timeout=30;f.wake(100);
-  assert(f.light==102);feed(false,15100);assert(f.light==51);
+  assert(f.light==102);feed(false,15100);assert(f.light==102);
   feed(false,30100);assert(!f.light);
   f.wake(30200);assert(f.light==102);
-  feed(false,45200);assert(f.light==51);
+  feed(false,45200);assert(f.light==102);
   puts("OK: gestos, menu, jogos, alerta durante toque, brilho, despertar e rollover");
 }

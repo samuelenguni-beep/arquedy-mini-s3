@@ -19,7 +19,7 @@ struct Settings {
   }
   bool valid()const{
     return seq && checksum==sum() && work<4 && rest<6 && reminder<5 && minutes>0 &&
-      minutes<=120 && waterGoal>0 && waterGoal<=20 && active<8 && cups<=100 &&
+      minutes<=120 && waterGoal>0 && waterGoal<=24 && active<8 && cups<=100 &&
       alarm[0]<1440 && alarm[1]<1440 && alarm[2]<1440;
   }
   bool calendar(uint32_t today){

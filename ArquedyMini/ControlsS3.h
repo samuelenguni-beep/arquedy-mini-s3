@@ -1,5 +1,6 @@
 #pragma once
 // Included inside ui after the screen and application state declarations.
+#include "Dimmer.h"
 int sceneId(){
   return phone::pin>=0?1000+int(phone::pin):clearing?200:assist.pending?300+assist.first():taskDue?400+int(agenda.revision%500):int(page);
 }
@@ -8,6 +9,10 @@ struct TouchActions {
   const char *first,*second;
   const char *hold="";
 };
+#if ARQ_WEB
+TouchActions fitActions(); // App.h, depois de Fit.h
+bool fitLinked();
+#endif
 const char *timerAction(const Watch &w){
   return w.running?"Pausar":w.total?"Retomar":"Iniciar";
 }
@@ -29,7 +34,17 @@ TouchActions touchActions(){
       return {setup?"+1 min":"",timerAction(w),setup?"1s +10 min":w.running?"":"3s Zerar"};
     }
     case GYM:return {"+Serie",rest.running?"Pausar":rest.total?"Retomar":"Descanso",training.running?"1s Salvar":""};
-    case WATER:return {"Menu","+250ml",cfg.cups?"1s Desfazer":""};
+    case WATER:
+#if ARQ_WEB
+      if(fitLinked())return {"Menu","+250ml","1s Desfazer"};
+#endif
+      return {"Menu","+250ml",cfg.cups?"1s Desfazer":""};
+    case RITMO:case RITMO_TREINO:
+#if ARQ_WEB
+      return fitActions();
+#else
+      return {"",""};
+#endif
     case ALARM:
       if(assist.edit==1)return {"+1 h","Minutos"};
       if(assist.edit==2)return {"+1 min","Salvar","1s +10 min"};
@@ -44,7 +59,7 @@ TouchActions touchActions(){
     case COLORS:case SIZE_PICK:return {"Mudar","Salvar"};
     case TASK_LIST:return {agenda.count>1?"Proxima":"",agenda.count?"Som":""};
     case DISPLAY_PREFS:return {"Proximo","Mudar"};
-    case ENERGY:return {"Hibernar",extra.portable?"Mesa":"Portatil","1s Auto"};
+    case ENERGY:return {"Hibernar",powerAuto?"Mesa":extra.portable?"Automatico":"Portatil","1s Auto"};
     case HIBERNATE:return {"Tempo","Desligar","3s Hibernar"};
     case POWER_OFF:return {"Cancelar","Segure","3s Desligar"};
     case VOL:return {"Menos","Mais"};
@@ -72,6 +87,7 @@ TouchActions touchActions(){
         case 3:return {"Mudar","Jogar"};
         case 4:return {"","Pescar"};
         case 7:return {"Certo","Errado"};
+        case 8:return {"Par","Impar"};
         default:return {"Esquerda","Direita"};
       }
     }
@@ -117,21 +133,31 @@ Event readFinger(Tick n){
     // A failed transaction or second finger must never confirm a long press.
     stroke.active=portrait.tracking=false;
     finger.ignore=true;finger.down=false;keys.b.down=false;
-    if(!touchOK){finger.wake(millis());light(finger.light);}
+    if(!touchOK)finger.wake(millis());
     return NONE;
   }
   bool pressed=result==ft6336::DOWN;
   int scene=sceneId();
   bool started=!finger.down;
   auto cmd=finger.sample(pressed,x,y,n,scene,scene==MENU,scene==FACE);
-  int target=finger.light;
-  if(finger.automatic && target && !pressed && n-finger.last>=60000 && finger.timeout>=120)
-    target=(finger.pwm()+1)/2;
-  if(life.sleeping(hour) && target>50 && scene!=DISPLAY_PREFS)target=50;
-  if(finger.automatic && !pressed && !finger.down && finger.light && n-finger.last+1000>=Tick(finger.timeout)*1000){
-    Tick remaining=Tick(finger.timeout)*1000-(n-finger.last);
-    target=1+(target-1)*remaining/1000;
-  }else if(target && applied>target+3 && !pressed)target=applied-3;
+  // Brilho gradual (Dimmer.h): 8 s antes do prazo desce em 5 s até ~25% e apaga em 3 s;
+  // ao acordar sobe do brilho atual ao escolhido no ritmo de 0 a 100% em 10 s.
+  int top=finger.light?finger.pwm():0;
+  if(life.sleeping(hour) && top>50 && scene!=DISPLAY_PREFS)top=50;
+  int target=top;
+  if(finger.automatic && !pressed && !finger.down)target=dimmer::idle(top,n-finger.last,Tick(finger.timeout)*1000);
+  static bool waking=false;
+  static int from=0;
+  static Tick rampAt=0;
+  if(scene==DISPLAY_PREFS)waking=false; // prévia do ajuste de brilho: aplica na hora
+  else{
+    if(!waking && target>applied){waking=true;from=applied<0?0:applied;rampAt=n;}
+    if(waking){
+      const int up=dimmer::rise(from,top,n-rampAt);
+      if(up>=top)waking=false;
+      if(up<target)target=up;
+    }
+  }
   light(target);
   if(!finger.light)rgb(0);
   if(pressed){

@@ -4,6 +4,7 @@
 #include "RadioPolicy.h"
 #if ARQ_BLE
 #include <NimBLEDevice.h>
+#include "NimBLECompat.h"
 #include <NimBLEHIDDevice.h>
 #include <atomic>
 namespace phone {
@@ -279,7 +280,7 @@ inline void begin(radio::Profile mode=radio::MEDIA){
   NimBLEDevice::setSecurityRespKey(BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID);
   server=NimBLEDevice::createServer();
   if(!server){stage=12;NimBLEDevice::deinit(true);return;}
-  server->setCallbacks(&cb,false);
+  bindServer(*server,cb);
   server->advertiseOnDisconnect(false);
   NimBLEAdvertisementData adv,scan;
   bool ok=adv.setFlags(6) && scan.setName(name());
@@ -294,7 +295,7 @@ inline void begin(radio::Profile mode=radio::MEDIA){
     device.setReportMap(report,sizeof report);
     media=device.getInputReport(1);
     if(!media){stage=12;if(NimBLEDevice::deinit(true))server=nullptr;return;}
-    media->setCallbacks(&sub);media->setValue(uint8_t(0));
+    bindMedia(*media,sub);media->setValue(uint8_t(0));
     ok=ok && adv.setAppearance(0x03c0) && adv.addServiceUUID(NimBLEUUID(uint16_t(0x1812)));
   }else{
     // 25 bytes in the primary packet. The active scan carries the name.

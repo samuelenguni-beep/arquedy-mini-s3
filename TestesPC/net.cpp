@@ -15,6 +15,7 @@ using String=std::string;
 void networkBegin();
 // PORTAL_GLOBALS
 void networkBegin(){netNap=ntpDone=false;onlineMode=true;WiFi.mode(1);}
+void netRetry(Tick){} // troca de rede: testada em tests/net_pick.cpp
 // PORTAL_TICK
 void step(Tick n){now=n;networkTick(n);}
 #include <cstdio>

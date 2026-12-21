@@ -5,7 +5,9 @@ void personaPanel(){
     HabitRule proposed[4];
     for(int i=0;i<4;i++){
       int t=number("t"+String(i),0,VICTORY),v=number("v"+String(i),0,100),e=number("e"+String(i),0,4);
-      proposed[i]={uint8_t(t),uint8_t(v),uint8_t(e)};
+      proposed[i].trigger=uint8_t(t);
+      proposed[i].threshold=uint8_t(v);
+      proposed[i].effect=uint8_t(e);
       if(t<0 || v<0 || e<0 || !proposed[i].valid()){reply(400,"Confira a regra "+String(i+1));return;}
     }
     auto old=persona;

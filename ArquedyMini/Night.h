@@ -3,8 +3,8 @@
 // -1 desativa a noite. Domingo, segunda, terça, quarta, quinta, sexta, sábado.
 struct NightWindow { int start, wake; };
 constexpr NightWindow nights[]={
-  {-1,-1}, {23*60,5*60}, {23*60,5*60}, {23*60,5*60},
-  {23*60,5*60}, {23*60,5*60}, {-1,-1}
+  {23*60,5*60}, {23*60,5*60}, {23*60,5*60}, {23*60,5*60},
+  {23*60,5*60}, {23*60,5*60}, {23*60,5*60}
 };
 
 // Use o deslocamento fixo do projeto mesmo antes de configTime após deep sleep.

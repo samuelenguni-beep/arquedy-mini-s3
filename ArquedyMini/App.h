@@ -17,6 +17,7 @@
 #include <esp_sleep.h>
 #include <driver/gpio.h>
 #include <esp_sntp.h>
+#include <nvs.h>
 #endif
 #include "Persona.h"
 #include "Face.h"
@@ -100,14 +101,14 @@ void writeSettings(){
   if(!configError){cfg=next;assist.changed=false;}
 }
 Touch touch;
-enum Screen { FACE, MENU, CLOCK, CHRONO, PORTAL, GAMES, POMODORO, GYM, PAIR, PLAYER, COUNTDOWN, WATER, ALARM, LAPS, OPTIONS, STATUS, COLORS, SIZE_PICK, QUESTS, TROPHIES, STORE, JOURNAL, SHOW, STYLES, DAILY, DIAG, VOL, ENERGY, HIBERNATE, POWER_OFF, LOCAL_WEATHER, FOOTBALL, HEADLINES, DISPLAY_PREFS, TASK_LIST, COUNT };
+enum Screen { FACE, MENU, CLOCK, CHRONO, PORTAL, GAMES, POMODORO, GYM, PAIR, PLAYER, COUNTDOWN, WATER, ALARM, LAPS, OPTIONS, STATUS, COLORS, SIZE_PICK, QUESTS, TROPHIES, STORE, JOURNAL, SHOW, STYLES, DAILY, DIAG, VOL, ENERGY, HIBERNATE, POWER_OFF, LOCAL_WEATHER, FOOTBALL, HEADLINES, DISPLAY_PREFS, TASK_LIST, RITMO, RITMO_TREINO, COUNT };
 Screen page=FACE;
 enum Shortcut { PET_TAB, FOCUS_TAB, STATUS_TAB, MENU_TAB };
 int tab=PET_TAB;
 int weekdayIndex=-1;
 Tick awardAt=0;
 int awardId=-1;
-const char *items[]={"Pet","Menu","Relogio","Cronometro","Painel WiFi","Jogos","Foco","Treino","Bluetooth","Musica do iPhone","Temporizador","Hidratacao","Alarmes","Voltas","Ajustes","Status do pet","Cor dos olhos","Tamanho dos olhos","Missoes","Conquistas","Acessorios","Diario","Expressoes","Colecao","Semana","Sistema","Volume do iPhone","Energia","Hibernar","Desligar","Clima","Sao Paulo FC","Noticias","Tela e som","Tarefas"};
+const char *items[]={"Pet","Menu","Relogio","Cronometro","Painel WiFi","Jogos","Foco","Treino","Bluetooth","Musica do iPhone","Temporizador","Hidratacao","Alarmes","Voltas","Ajustes","Status do pet","Cor dos olhos","Tamanho dos olhos","Missoes","Conquistas","Acessorios","Diario","Expressoes","Colecao","Semana","Sistema","Volume do iPhone","Energia","Hibernar","Desligar","Clima","Sao Paulo FC","Noticias","Tela e som","Tarefas","Ritmo","Treino Ritmo"};
 static_assert(sizeof items/sizeof *items==COUNT,"menu");
 int selected=CLOCK, hour=-1, minuteOfHour=0;
 bool dirty=false, wifi=false, saveFailed=false;
@@ -115,6 +116,16 @@ Tick saveAt=0,lastMinute=0,lastInput=0,lastFrame=0,noticed=0,duration=0,clockAt=
 Mood reaction=DRY;
 const char *message="";
 constexpr uint16_t white=0xffff, muted=0x9d37, cyan=0x76fb, pink=0xfab6, gold=0xfe29;
+#include "Battery.h"
+Battery battery;
+// Energia automatica: Mesa na tomada, Portatil so na bateria (chave powerAuto na NVS).
+bool powerAuto=false;
+Tick batteryWarnAt=0,batteryTryAt=0;
+#ifndef RTC_DATA_ATTR
+#define RTC_DATA_ATTR
+#endif
+// Sobrevive a hibernacao: ao acordar de uma hibernacao por bateria nao ha carencia de 2 min.
+RTC_DATA_ATTR bool batterySleep=false;
 #if ARQ_TOUCH
 #include "Surface.h"
 #endif
@@ -135,7 +146,12 @@ void load(){
   Save x,y;
   if(memory.getBytesLength("v4a")==sizeof x)memory.getBytes("v4a",&x,sizeof x);
   if(memory.getBytesLength("v4b")==sizeof y)memory.getBytes("v4b",&y,sizeof y);
-  if(auto current=latest(x,y)){state=*current;return;}
+  if(auto current=latest(x,y)){
+    state=*current;
+    // Registro anterior ao v4: já migrado, só ocupava espaço na NVS.
+    for(const char *k:{"a","b"})if(memory.getBytesLength(k))memory.remove(k);
+    return;
+  }
   Record a,b;
   if(memory.getBytesLength("a")==sizeof a)memory.getBytes("a",&a,sizeof a);
   if(memory.getBytesLength("b")==sizeof b)memory.getBytes("b",&b,sizeof b);
@@ -172,10 +188,61 @@ void textLine(const char*,int,uint16_t=white,int=1);
 #endif
 #include "Power.h"
 void scroll(const char*,int,Tick);
+#if ARQ_WEB
+#include "Fit.h"
+#if ARQ_TOUCH
+bool fitLinked(){return fit::box.linked;}
+// Barra lateral das telas do Ritmo. Mesma prioridade de fit::action().
+TouchActions fitActions(){
+  if(fit::blocked)return {"","Tentar",fit::box.count?"3s Descartar":""};
+  if(!fit::box.linked)return {"",fit::pin[0]?"Novo codigo":"Gerar codigo"};
+  if(page==RITMO)return {"Proximo","Atualizar"};
+  if(!fit::plan.count)return {"","Sincronizar"};
+  if(fit::edit)return {"Menos","Mais","1s Avancar"};
+  if(fit::remaining)return {"",fit::paused?"Retomar":"Pausar"};
+  return {"Confirmar","Atualizar","1s Ajustar"};
+}
+#endif
+#endif
 #include "Online.h"
+// Le a bateria a cada 2 s (8 amostras), troca Mesa/Portatil no modo automatico, avisa com
+// a bateria fraca e, no nivel critico, grava tudo e hiberna 30 min antes de a tensao cair
+// ao ponto de reiniciar no meio de uma gravacao.
+void batterySample(Tick n){
+#if ARQ_BATTERY
+  long sum=0;
+  for(int i=0;i<8;i++)sum+=analogReadMilliVolts(ARQ_BATTERY_PIN);
+  battery.add(int(sum/8),n);
+#else
+  (void)n;
+#endif
+}
+void batteryTick(Tick n){
+#if ARQ_BATTERY
+  if(battery.valid&&n-battery.sampledAt<Battery::SAMPLE_MS)return;
+  batterySample(n);
+  if(powerAuto&&battery.source!=Battery::SRC_UNKNOWN&&battery.onBattery()!=bool(extra.portable)){
+    extra.portable=battery.onBattery();
+#if ARQ_WEB
+    if(onlineMode)WiFi.setSleep(extra.portable);
+#endif
+    notice(extra.portable?"Bateria: Portatil":"Tomada: Mesa",CURIOUS,n);
+  }
+  if(!battery.low())batteryWarnAt=0;
+  else if(!batteryWarnAt||n-batteryWarnAt>=1800000){batteryWarnAt=n;notice("Bateria fraca",SAD,n);}
+  if(battery.critical(n)&&(!batteryTryAt||n-batteryTryAt>=60000)){
+    batteryTryAt=n;batterySleep=true;
+    notice("Bateria acabando",SAD,n);
+    finishPower(n,time(nullptr)+1800);
+    batterySleep=false; // so chega aqui se nao conseguiu hibernar; tenta de novo em 1 min
+  }
+#else
+  (void)n;
+#endif
+}
 void gameAction(Tick n,Event e){
   if(game.phase==Arcade::PICK){
-    if(e==A)game.id=(game.id+1)%8;
+    if(e==A)game.id=(game.id+1)%10;
     if(e==B)game.begin(n,dice());
   }else if(game.phase==Arcade::RESULT){
     if(e==A)game.phase=Arcade::PICK;
@@ -214,7 +281,7 @@ void action(Event e,Tick n){
   }
   if(taskDue){
     if(e==A || e==B){
-      Agenda next=agenda;
+      Agenda &next=editAgenda();
       if(!next.resolve(0,e==A,time(nullptr)) || !saveAgenda(next))
         notice("Erro ao salvar",SAD,n);
       else {
@@ -224,7 +291,14 @@ void action(Event e,Tick n){
     }
     return;
   }
+#if ARQ_WEB
+  // Cores (BOTH) continua abrindo a paleta também nas telas do Ritmo.
+  if((page==RITMO||page==RITMO_TREINO)&&e!=BACK&&e!=BOTH){fit::action(e,n);return;}
+#endif
   if(e==BACK){
+#if ARQ_WEB
+    fit::edit=0;
+#endif
     duration=0;
     if(page==GAMES){
       if(game.phase==Arcade::RESULT)notice(game.won?"Mandou bem!":"Foi por pouco!",game.won?PROUD:SAD,n);
@@ -269,6 +343,12 @@ void action(Event e,Tick n){
     if(e==B){
       page=Screen(selected);cursor=0;duration=0;
       if(page==PLAYER && !phone::enabled)page=PAIR;
+#if ARQ_WEB
+      if(page==RITMO_TREINO && !fit::box.linked)page=RITMO;
+      if(page==RITMO||page==RITMO_TREINO){fit::changedSlide=n;fit::edit=fit::slide=0;if(fit::box.linked)fit::wake();}
+#else
+      if(page==RITMO||page==RITMO_TREINO)page=PORTAL;
+#endif
       assist.edit=0;assist.index=0;
       if(page==STORE)cursor=life.gear;
       if(page==STYLES)cursor=extra.style;
@@ -304,8 +384,14 @@ void action(Event e,Tick n){
     }
 #endif
     if(e==A){page=HIBERNATE;cursor=0;}
+    // B: Mesa -> Portatil -> Automatico (pela bateria) -> Mesa.
     if(e==B){
-      extra.portable=!extra.portable;moreDirty=true;commit(n);
+      if(powerAuto){powerAuto=false;extra.portable=false;}
+      else if(extra.portable)powerAuto=true;
+      else extra.portable=true;
+      if(powerAuto&&battery.source!=Battery::SRC_UNKNOWN)extra.portable=battery.onBattery();
+      if(nv&&memory.putUChar("powerAuto",powerAuto)!=1)notice("Erro ao salvar",SAD,n);
+      moreDirty=true;commit(n);
 #if ARQ_WEB
       if(onlineMode)WiFi.setSleep(extra.portable);
 #endif
@@ -355,6 +441,9 @@ void action(Event e,Tick n){
     if(e==RESET)notice(w.clear()?"Zerado":"Pause primeiro",DRY,n);
   }else if(page==WATER){
     if(e==A)page=MENU;
+#if ARQ_WEB
+    if(fit::box.linked&&(e==B||e==HOLD)){fit::drink(e==HOLD,n);return;}
+#endif
     if(e==B){assist.drink(n);notice(cfg.cups==cfg.waterGoal?"Meta atingida!":"+250 ml",HAPPY,n);}
     if(e==HOLD && cfg.cups){cfg.cups--;assist.changed=true;notice("-250 ml",DRY,n);}
   }else if(page==LAPS){
@@ -521,6 +610,7 @@ void draw(Tick n){
     Mood current=acting.run(base,n,dice());
     if(!note && rest.running)current=SWEAT;
     if(!note && pauseClock.running)current=SLEEPY;
+    if(!note && battery.low())current=SLEEPY;
     if(!note && assist.timer.running && !focus.running)current=THINK;
     if(n<1600 && !note)current=n<600?SLEEPY:SURPRISE;
 #if ARQ_TOUCH
@@ -582,8 +672,8 @@ void draw(Tick n){
         break;
 #endif
       case ENERGY:
-        textLine(extra.portable?"Portatil":"Mesa",30,white,2);
-        textLine("Modo de energia",61,cyan);
+        textLine(powerAuto?"Automatico":extra.portable?"Portatil":"Mesa",30,white,2);
+        textLine(powerAuto?(extra.portable?"agora Portatil":"agora Mesa"):"Modo de energia",61,cyan);
         textLine("1s no modo: auto",78);
 #if ARQ_TOUCH
         textLine(finger.automatic?"Auto ligado (1s)":"Auto desligado (1s)",94,muted);
@@ -610,10 +700,28 @@ void draw(Tick n){
       case DIAG:
 #if ARQ_WEB
         snprintf(b,sizeof b,"RAM %lu KB",(unsigned long)ESP.getFreeHeap()/1024);textLine(b,32);
-        snprintf(b,sizeof b,"Flash %lu MB",(unsigned long)ESP.getFlashChipSize()/1048576);textLine(b,49);
+        // Pior caso das conexões HTTPS desde que ligou (RAM livre / maior bloco).
+        {unsigned long f=online::httpsFree.load()/1024,k=online::httpsBlock.load()/1024;
+        if(f)snprintf(b,sizeof b,"HTTPS min %lu/%lu KB",f,k);
+        else snprintf(b,sizeof b,"HTTPS min -");
+        textLine(b,49);}
 #endif
         snprintf(b,sizeof b,"BLE %d dBm",int(phone::signalDb));textLine(phone::secure?b:"BLE offline",65);
-        textLine(saveFailed||moreError||configError?"Erro NVS":"NVS OK",81,gold);
+        {const bool nvsError=saveFailed||moreError||configError||personaError||agendaError
+#if ARQ_WEB
+          ||fit::storeError
+#endif
+          ;
+#ifdef ARDUINO_ARCH_ESP32
+        // Entradas da NVS: só leitura, atualizada a cada 5 s enquanto a tela está aberta.
+        static nvs_stats_t st={};static Tick nvsAt=0;static bool nvsRead=false;
+        if(!nvsRead||n-nvsAt>=5000){if(nvs_get_stats(nullptr,&st)!=ESP_OK)st=nvs_stats_t{};nvsAt=n;nvsRead=true;}
+        snprintf(b,sizeof b,"%s liv %u usa %u",nvsError?"Erro NVS":"NVS",unsigned(st.free_entries),unsigned(st.used_entries));
+        textLine(b,81,gold);
+#else
+        textLine(nvsError?"Erro NVS":"NVS OK",81,gold);
+#endif
+        }
         #if ARQ_TOUCH
         batteryText(b,sizeof b);
         textLine(sound::worker?b:"Falha ES8311/I2S",100,cyan);
@@ -682,7 +790,19 @@ void draw(Tick n){
           snprintf(b,sizeof b,"+ %03u ms",unsigned(assist.lap[assist.index]%1000));textLine(b,74,cyan);
         }
         textLine(assist.lapCount>1?"Proxima volta":"Voltar ao menu",105,muted);break;
+#if ARQ_WEB
+      case RITMO:case RITMO_TREINO:fit::draw(n);break;
+#endif
       case WATER:{
+#if ARQ_WEB
+        if(fit::box.linked){
+          snprintf(b,sizeof b,"%d ml",fit::plan.water);textLine(b,32,white,2);
+          snprintf(b,sizeof b,"Meta %d ml",fit::plan.goal);textLine(b,55,cyan);
+          int width=fit::plan.water>=fit::plan.goal?100:100*fit::plan.water/fit::plan.goal;
+          g.fillRect(14,68,100,5,0x2104);if(width)g.fillRect(14,68,width,5,cyan);
+          textLine("+250ml 1s: desfazer",88);textLine("Registro no Ritmo",106,muted);break;
+        }
+#endif
         snprintf(b,sizeof b,"%u ml",unsigned(cfg.cups*250));textLine(b,32,white,2);
         snprintf(b,sizeof b,"Meta %u ml",unsigned(cfg.waterGoal*250));textLine(b,55,cyan);
         int width=cfg.cups>=cfg.waterGoal?100:100*cfg.cups/cfg.waterGoal;
@@ -753,6 +873,12 @@ void draw(Tick n){
       default:break;
     }
   }
+#if ARQ_WEB
+  // Nas telas do Ritmo o aviso aparece primeiro como expressão do pet, depois como faixa.
+  if(note && code<0 && (page==RITMO||page==RITMO_TREINO)&&!assist.pending&&!taskDue&&duration>=2000&&n-noticed<1200){
+    g.fillScreen(0);eyes(reaction,n);
+  }
+#endif
   if(note && code<0){
     int y=page==FACE?100:105;
     g.fillRoundRect(2,y,124,14,4,cardBlue);scroll(message,y+3,n-noticed);
@@ -778,7 +904,19 @@ inline void appBegin(){
 #endif
   if(!g.getBuffer()){lcd.print("Sem RAM");return;}
   g.setTextWrap(false);load();
+#if ARQ_BATTERY && defined(ARDUINO_ARCH_ESP32)
+  pinMode(ARQ_BATTERY_PIN,INPUT);
+  analogSetPinAttenuation(ARQ_BATTERY_PIN,ADC_11db);
+#endif
+#if ARQ_BATTERY
+  battery.divisorMilli=int(ARQ_BATTERY_DIVISOR*1000);
+  battery.grace=!batterySleep;batterySleep=false;
+#endif
+  if(nv)powerAuto=memory.getUChar("powerAuto",0)!=0;
+  batterySample(millis());
+  if(powerAuto&&battery.valid)extra.portable=battery.onBattery();
 #if ARQ_WEB
+  fit::begin();
   setenv("TZ","BRT3",1);tzset();setupPortal();
 #if ARQ_TOUCH
   int bx=0,by=0;
@@ -836,7 +974,7 @@ inline void appTick(){
     }
   }
 #endif
-  networkTick(n);n=millis();online::tick(n);
+  fit::tick(n);networkTick(n);n=millis();online::tick(n);
 #endif
   if(page==GAMES && (taskDue || assist.pending || phone::pin>=0))game.pause(n-gameTick);
   gameTick=n;
@@ -938,7 +1076,8 @@ inline void appTick(){
   int alert=phone::pin>=0 || clearing?-1:assist.pending?assist.first():taskDue?sceneId():-1;
   Event event=readFinger(n);
   if(alert>=0 && alert!=ringing){
-    finger.wake(n);light(finger.light);
+    finger.wake(n); // a luz sobe gradualmente em readFinger
+
     if(alert<400)sound::play(sound::RING);
     else if(agenda.items[0].tune<2)
       sound::play(agenda.items[0].tune?sound::DROPS:sound::BLOOM);
@@ -993,7 +1132,13 @@ inline void appTick(){
     dirty=true;commit(n);
   }
   if(ending){finishPower(n);return;}
+  batteryTick(n);
+#if ARQ_WEB
+  // Treino em andamento, código de vínculo ou fila sendo enviada seguram a hibernação noturna.
+  if(!fit::holdNight(n))checkNight(n);
+#else
   checkNight(n);
+#endif
   if(parked)return;
   if(clearing && n-lastInput>12000)clearing=false;
   if(page==MENU && n-lastInput>=30000)page=FACE;

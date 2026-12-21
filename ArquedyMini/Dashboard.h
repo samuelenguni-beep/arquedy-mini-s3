@@ -35,6 +35,13 @@ void topBar(Tick n){
     }
     g.drawPixel(119,10,cyan);
   }else g.drawLine(117,9,122,4,muted);
+  // Bateria: contorno e carga; cheia em ciano na tomada, dourada fraca, rosa no fim.
+  if(battery.valid&&battery.source!=Battery::NO_CELL){
+    const uint16_t c=battery.external()?cyan:battery.critical(n)?pink:battery.low()?gold:white;
+    g.fillRect(44,3,12,1,c);g.fillRect(44,9,12,1,c);g.fillRect(44,3,1,7,c);g.fillRect(55,3,1,7,c);g.fillRect(56,5,2,3,c);
+    const int w=battery.external()?10:(battery.percent()*10+50)/100;
+    if(w>0)g.fillRect(45,4,w,5,c);
+  }
   if(phone::secure){
     g.drawFastVLine(69,3,9,0x8dff);
     for(int s=-1;s<=1;s+=2){
