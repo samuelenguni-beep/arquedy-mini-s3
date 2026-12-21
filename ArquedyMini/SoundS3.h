@@ -7,6 +7,7 @@ constexpr int amp=1, rate=22050;
 I2SClass bus;
 TaskHandle_t worker=nullptr;
 std::atomic<int> volume{60};
+std::atomic<bool> busy{false};
 bool quiet=false;
 enum Cue { START=1, PAT, RING, CLICK, BLOOM, DROPS, JOY, MISS, RESTING, PURR, GIGGLE, WHIRL, GRUMBLE };
 bool reg(uint8_t address,uint8_t value){
@@ -49,7 +50,7 @@ void run(void*){
   for(;;){
     uint32_t cue=0;
     if(xTaskNotifyWait(0,UINT32_MAX,&cue,portMAX_DELAY)){
-      digitalWrite(amp,LOW);
+      busy=true;digitalWrite(amp,LOW);
       if(cue==START){note(523,85);note(659,85);note(784,150);}
       if(cue==PAT){note(740,60);note(988,85);}
       if(cue==RING){note(880,160);note(0,65);note(1175,240);}
@@ -64,14 +65,22 @@ void run(void*){
       if(cue==GRUMBLE)for(int k=0;k<5;k++)note(380-40*k,45,true);
       if(cue==CLICK)note(660,28);
       note(0,120); // drain DMA before muting the amplifier
-      digitalWrite(amp,HIGH);
+      digitalWrite(amp,HIGH);busy=false;
     }
   }
 }
 void play(Cue cue){
   if(worker && !quiet && volume.load())xTaskNotify(worker,cue,cue==CLICK?eSetValueWithoutOverwrite:eSetValueWithOverwrite);
 }
+// Before deep sleep: quiet the codec (setup() runs codec() again on the next boot).
+void sleep(){
+  for(int i=0;i<100 && busy;i++)delay(10);
+  const uint8_t off[][2]={{0x32,0},{0x17,0},{0x0e,0xff},{0x12,0x02},{0x14,0},{0x0d,0xfa},
+    {0x15,0},{0x02,0x10},{0,0},{0,0x1f},{0x01,0x30},{0x01,0}};
+  for(auto &p:off)reg(p[0],p[1]);
+}
 void begin(){
+  gpio_hold_dis(gpio_num_t(amp)); // held HIGH (muted) while the board slept
   pinMode(amp,OUTPUT);digitalWrite(amp,HIGH);
   bus.setPins(5,7,8,-1,4);
   if(!bus.begin(I2S_MODE_STD,rate,I2S_DATA_BIT_WIDTH_16BIT,I2S_SLOT_MODE_STEREO))return;

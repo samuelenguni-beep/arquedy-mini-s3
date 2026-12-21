@@ -10,9 +10,17 @@ Adafruit_ILI9341 lcd(&displaySPI,46,10,-1);
 arq::Finger finger;
 bool touchOK=false;
 int applied=-1;
+bool panelAsleep=false;
 uint16_t faceColor=0;
 void light(int value){
-  if(applied!=value){analogWrite(45,value);applied=value;}
+  if(applied==value)return;
+  // The ILI9341 keeps its frame memory in sleep; wake it before the backlight returns.
+  if(value && panelAsleep){
+    lcd.sendCommand(ILI9341_SLPOUT);delay(120);lcd.sendCommand(ILI9341_DISPON);panelAsleep=false;
+  }
+  analogWrite(45,value);
+  if(!value && applied>0){lcd.sendCommand(ILI9341_DISPOFF);lcd.sendCommand(ILI9341_SLPIN);panelAsleep=true;}
+  applied=value;
 }
 void rgb(uint16_t c){
   static int last=-1;
@@ -51,6 +59,8 @@ bool startTouch(){
   Serial.println("FT6336 0x38 sem resposta");
   return false;
 }
+// Off mode only: the controller ignores touches until the next reset on GPIO 18.
+void touchSleep(){if(touchOK)ftWrite(0xa5,3);}
 ft6336::Result point(int &x,int &y){
   static int failures=0;
   if(!touchOK){

@@ -63,7 +63,7 @@ Em **Menu → Tela e som**, arraste o brilho de 10% a 100% e o volume do S3 de 0
 | 5 min | A luz apaga e o desenho para. O primeiro toque apenas desperta |
 | 15 min | Com a tela apagada, a pausa do loop aumenta para 45 ms |
 
-Prazos menores antecipam o apagamento e podem pular o relógio. A redução de brilho começa na metade do prazo ou após 60 segundos, o que vier primeiro. A configuração anterior de 120 s é preservada. O modo Portátil mantém a política de repouso de rede. O sono profundo continua manual. Não há lembretes durante a hibernação. Tarefas vencidas retornam quando o S3 acorda com hora válida.
+Prazos menores antecipam o apagamento e podem pular o relógio. Com o automático ligado, 8 s antes do prazo o brilho desce em 5 s até cerca de 25% e apaga em 3 s; ao acordar sobe em 10 s. A configuração anterior de 120 s é preservada. O modo Portátil mantém a política de repouso de rede. O sono profundo continua manual. A hibernação termina 90 s antes do próximo alarme ou aviso de tarefa e também acorda pelo toque (INT no GPIO 17). Com a tela apagada, a CPU cai para 80 MHz; no modo Portátil, com Wi-Fi e Bluetooth desligados, o laço usa light sleep e acorda pelo toque.
 
 **Bateria** — Tela e Sistema mostram a tensão do terminal BAT e, após três minutos, uma tendência para variações maiores que 35 mV. O [manual da LCDWIKI](https://www.lcdwiki.com/res/ES3C28P/2.8inch_IPS_ESP32-S3_ES3C28P_ES3N28P_User_Manual.pdf) descreve o divisor 2:1. O [esquema](https://www.lcdwiki.com/res/ES3C28P/2.8inch_ESP32-S3_Display_Schematic.pdf) não fornece ao firmware um sinal de carga do TP4054. A leitura não confirma presença de bateria, percentual ou carregamento. Com USB e sem bateria, o terminal também pode apresentar tensão.
 
@@ -89,7 +89,8 @@ Prazos menores antecipam o apagamento e podem pular o relógio. A redução de b
 | Telefone não abre o painel | Conecte os dois à mesma rede. Digite o IP com http:// e o código de dez dígitos mostrado. Ele muda ao reiniciar |
 | Temperatura em traços | Aguarde Wi-Fi, relógio e primeira consulta. O indicador expira em 30 minutos. Abra Clima e toque em **Atualizar** |
 | Sem som | Confira ES8311 em 0x18 no monitor serial. Teste o carinho e o temporizador. O menu Volume do iPhone atua sobre o telefone |
-| Não desperta por toque | Confira se entrou em Hibernar ou Desligar. Só o apagamento automático mantém o touch em funcionamento |
+| Não desperta por toque | Em Desligar o toque fica parado: conecte o USB ou aperte RESET. Na hibernação, o toque só acorda se o INT estiver alto ao dormir |
+| Não liga ao conectar o USB | O esquema não liga o VBUS a nenhum GPIO. O firmware percebe a subida da tensão de carga no BAT_ADC a cada 20 s. Com o cabo já conectado ou bateria cheia, use RESET |
 
 ## Ligações usadas
 
